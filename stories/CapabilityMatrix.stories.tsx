@@ -44,6 +44,32 @@ export const FintechAgent: Story = {
   },
 };
 
+export const GrantCoverage: Story = {
+  name: 'Grant coverage',
+  args: {
+    title: 'Standing grants',
+    agentId: 'pay-bot',
+    capabilities: [
+      { name: 'usdc.transfer', permission: 'conditional', condition: 'under the grant' },
+    ],
+    grants: [
+      {
+        id: 'g1',
+        agentId: 'pay-bot',
+        onBehalfOf: 'Ada',
+        scope: 'USDC transfers',
+        limit: '$0.01',
+        coverage: {
+          counts: ['transfer'],
+          doesNotCount: ['swap', 'bridge', 'token-approval'],
+          declaredBy: 'integrator',
+        },
+      },
+      { id: 'g2', agentId: 'pay-bot', onBehalfOf: 'Ada', scope: 'Read balances' },
+    ],
+  },
+};
+
 export const LiveGrants: Story = {
   name: 'Live grants',
   args: {

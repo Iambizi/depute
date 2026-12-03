@@ -125,8 +125,30 @@ describe('CapabilityMatrix', () => {
       );
       expect(screen.getByText('pay-bot for Ada')).toBeInTheDocument();
       expect(screen.getByText('No expiry')).toBeInTheDocument();
+      expect(screen.getByText('Coverage not declared')).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Revoke' }));
       expect(onRevoke).toHaveBeenCalledWith(expect.objectContaining({ id: 'g1' }));
+    });
+
+    it('shows the action types a grant says it leaves out', () => {
+      render(
+        <CapabilityMatrix
+          title="Permissions"
+          capabilities={sampleCapabilities}
+          grants={[{
+            id: 'g1',
+            agentId: 'pay-bot',
+            scope: 'transfers',
+            limit: '$0.01',
+            coverage: {
+              counts: ['transfer'],
+              doesNotCount: ['swap', 'bridge'],
+              declaredBy: 'integrator',
+            },
+          }]}
+        />,
+      );
+      expect(screen.getByText("Doesn't count: swap, bridge. Counts: transfer. Declared by the integrator.")).toBeInTheDocument();
     });
 
     it('records a confirmed revoke only after the host confirms', async () => {

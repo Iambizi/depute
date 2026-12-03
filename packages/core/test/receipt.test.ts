@@ -6,6 +6,7 @@ import {
   executionMatches,
   describeOversight,
   counterpartyBannerCopy,
+  coverageDeclaration,
   buildPaymentFollowUp,
   buildRevokeNotice,
   buildRevokeReceipt,
@@ -503,6 +504,75 @@ describe('payload binding', () => {
     expect(approvalUsable(receipt, { nowMs: Date.parse(receipt.expiresAt ?? '') }).reason).toBe('expired');
     expect((await verify(receipt)).valid).toBe(true);
     expect(receipt.presented.payload).toEqual(payload);
+  });
+});
+
+describe('limit coverage', () => {
+  const shown = {
+    title: 'Pay',
+    outcome: 'approved' as const,
+    presentedAtMs: Date.parse('2026-11-20T15:00:00.000Z'),
+    decidedAtMs: Date.parse('2026-11-20T15:00:01.000Z'),
+    approver: { id: 'ada' },
+    fallbackId: 'cov',
+  };
+
+  it('keeps a limit without coverage valid, and a declared gap changes the hash', async () => {
+    const older = buildDecisionReceipt({
+      ...shown,
+      limits: [{ label: 'One-cent cap', enforcement: 'server', enforcedBy: 'the wallet' }],
+    });
+    expect(older.limits?.[0].coverage).toBeUndefined();
+    expect(coverageDeclaration(undefined)).toBe('Coverage not declared');
+    expect((await verify(older)).valid).toBe(true);
+
+    const coverage = {
+      counts: ['transfer'],
+      doesNotCount: ['swap', 'bridge', 'token-approval'],
+      scopeNote: 'The cap counts transfers.',
+      declaredBy: 'integrator' as const,
+    };
+    const covered = buildDecisionReceipt({
+      ...shown,
+      limits: [{ label: 'One-cent cap', enforcement: 'server', enforcedBy: 'the wallet', coverage }],
+    });
+    expect(covered.receiptHash).not.toBe(older.receiptHash);
+    expect(coverageDeclaration(covered.limits?.[0].coverage)).toBe(
+      "Doesn't count: swap, bridge, token-approval. Counts: transfer. The cap counts transfers. Declared by the integrator.",
+    );
+    expect(coverageDeclaration(covered.limits?.[0].coverage).includes('enforced')).toBe(false);
+    expect((await verify(covered)).valid).toBe(true);
+
+    const edited = {
+      ...covered,
+      limits: [{
+        ...covered.limits![0],
+        coverage: { ...covered.limits![0].coverage!, doesNotCount: ['swap'] },
+      }],
+    };
+    expect((await verify(edited)).receipt).toBe('mismatch');
+  });
+
+  it('rejects a type listed as both counted and not counted', () => {
+    expect(() => buildDecisionReceipt({
+      ...shown,
+      limits: [{
+        label: 'Cap',
+        enforcement: 'client',
+        coverage: { counts: ['swap'], doesNotCount: ['swap'], declaredBy: 'integrator' },
+      }],
+    })).toThrow(/listed twice/);
+  });
+
+  it('rejects a coverage the integrator did not declare', () => {
+    expect(() => buildDecisionReceipt({
+      ...shown,
+      limits: [{
+        label: 'Cap',
+        enforcement: 'unknown',
+        coverage: { counts: ['transfer'], doesNotCount: [], declaredBy: 'host' as 'integrator' },
+      }],
+    })).toThrow(/integrator/);
   });
 });
 

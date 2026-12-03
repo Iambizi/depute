@@ -1,4 +1,4 @@
-import type { ApprovalReceipt, RevokeMethod } from '../../utils/receipt';
+import type { ApprovalReceipt, LimitCoverage, RevokeMethod } from '../../utils/receipt';
 
 /**
  * CapabilityMatrix — Type Definitions
@@ -45,6 +45,11 @@ export interface LiveGrant {
   counterparty?: string;
   /** Approval receipt this grant came from, when the host still has the hash. */
   approvalReceiptHash?: string;
+  /**
+   * What the host says this grant's limit counts. The row shows it.
+   * The row is not a receipt. The hashed copy is the approval's `limits` snapshot.
+   */
+  coverage?: LimitCoverage;
 }
 
 /** What the host reports after a revoke. A missing result stays "Revoke requested". */

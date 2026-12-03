@@ -198,6 +198,38 @@ export const SmallPaymentBurst: Story = {
   },
 };
 
+export const CapThatDoesNotCountSwaps: Story = {
+  name: 'Cap that does not count swaps',
+  parameters: {
+    docs: {
+      description: {
+        story: 'An illustration of a one-cent cap whose declared coverage counts transfers and leaves out swaps, bridges, and token approvals. It is not a finding about a particular wallet.',
+      },
+    },
+  },
+  args: {
+    label: 'One-cent cap',
+    spent: 0,
+    limit: 0.01,
+    unit: 'currency',
+    formatValue: (v) => `$${v.toFixed(2)}`,
+    limits: [
+      {
+        label: 'One-cent cap',
+        enforcement: 'server',
+        enforcedBy: 'the wallet',
+        coverage: {
+          counts: ['transfer'],
+          doesNotCount: ['swap', 'bridge', 'token-approval'],
+          scopeNote: 'The cap counts transfers.',
+          declaredBy: 'integrator',
+        },
+      },
+      { label: 'Session budget', enforcement: 'agent-instruction' },
+    ],
+  },
+};
+
 export const DeclaredEnforcement: Story = {
   name: 'Declared enforcement',
   args: {
