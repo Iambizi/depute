@@ -333,5 +333,31 @@ describe('BudgetMeter', () => {
       expect(protectedRow).toHaveClass(styles.limitProtected);
       expect(container.querySelector(`.${styles.severityNormal}`)).toBeNull();
     });
+
+    it('shows the types a limit leaves out, and says when coverage was not declared', () => {
+      render(
+        <BudgetMeter
+          {...defaultProps}
+          limits={[
+            {
+              label: 'One-cent cap',
+              enforcement: 'server',
+              enforcedBy: 'the wallet',
+              coverage: {
+                counts: ['transfer'],
+                doesNotCount: ['swap', 'bridge'],
+                declaredBy: 'integrator',
+              },
+            },
+            { label: 'Chat budget', enforcement: 'agent-instruction' },
+          ]}
+        />,
+      );
+      expect(screen.getByText("Doesn't count: swap, bridge. Counts: transfer. Declared by the integrator.")).toBeInTheDocument();
+      expect(screen.getByText('Coverage not declared')).toBeInTheDocument();
+      const gap = screen.getByText("Doesn't count: swap, bridge. Counts: transfer. Declared by the integrator.");
+      expect(gap.textContent?.toLowerCase().includes('enforced')).toBe(false);
+      expect(screen.getByText('Enforced by the wallet (declared)')).toBeInTheDocument();
+    });
   });
 });

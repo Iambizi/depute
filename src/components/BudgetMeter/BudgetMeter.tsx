@@ -11,7 +11,7 @@
 
 import { useMemo, useEffect, useRef } from 'react';
 import { VisuallyHidden } from '../../utils/a11y';
-import { limitDeclaration } from '../../utils/receipt';
+import { coverageDeclaration, limitDeclaration } from '../../utils/receipt';
 import type { DeclaredLimit } from '../../utils/receipt';
 import {
   DEFAULT_SMALL_TX_THRESHOLD,
@@ -94,6 +94,7 @@ function LimitRow({ limit }: { limit: DeclaredLimit }) {
     <li className={protectedLimit ? styles.limitProtected : styles.limitWarning}>
       <span className={styles.limitName}>{limit.label}</span>
       <span>{limitDeclaration(limit)}</span>
+      <span className={styles.limitCoverage}>{coverageDeclaration(limit.coverage)}</span>
     </li>
   );
 }
@@ -180,7 +181,7 @@ export function BudgetMeter({
   const limitList = limits && limits.length > 0 ? (
     <ul className={styles.limits}>
       {limits.map((limit) => (
-        <LimitRow key={`${limit.label}:${limit.enforcement}:${limit.enforcedBy ?? ''}`} limit={limit} />
+        <LimitRow key={`${limit.label}:${limit.enforcement}:${limit.enforcedBy ?? ''}:${coverageDeclaration(limit.coverage)}`} limit={limit} />
       ))}
     </ul>
   ) : null;

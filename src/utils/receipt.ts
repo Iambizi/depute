@@ -276,11 +276,24 @@ export function bindingStatusText(status: Exclude<BindingDisplay, 'usable'>): st
 
 export type LimitEnforcement = 'server' | 'client' | 'agent-instruction' | 'unknown';
 
+/**
+ * Action types the integrator says a limit counts, and the ones it leaves out.
+ * Names are free text. depute does not check them.
+ */
+export interface LimitCoverage {
+  counts: string[];
+  doesNotCount: string[];
+  scopeNote?: string;
+  declaredBy: 'integrator';
+}
+
 /** A limit the integrator says someone enforces. depute does not check that claim. */
 export interface DeclaredLimit {
   label: string;
   enforcement: LimitEnforcement;
   enforcedBy?: string;
+  /** Absent means the integrator has not said what this limit counts. */
+  coverage?: LimitCoverage;
 }
 
 const LIMIT_ENFORCEMENTS = new Set<LimitEnforcement>([
@@ -290,6 +303,30 @@ const LIMIT_ENFORCEMENTS = new Set<LimitEnforcement>([
   'unknown',
 ]);
 
+function assertCoverageList(items: readonly string[], seen: Set<string>): void {
+  for (const item of items) {
+    if (typeof item !== 'string' || item.trim() === '') {
+      throw new Error('Each coverage type must be a name.');
+    }
+    if (seen.has(item)) {
+      throw new Error('A coverage type cannot be listed twice.');
+    }
+    seen.add(item);
+  }
+}
+
+function assertCoverage(coverage: LimitCoverage): void {
+  if (coverage.declaredBy !== 'integrator' || !Array.isArray(coverage.counts) || !Array.isArray(coverage.doesNotCount)) {
+    throw new Error('coverage is declared by the integrator.');
+  }
+  const seen = new Set<string>();
+  assertCoverageList(coverage.counts, seen);
+  assertCoverageList(coverage.doesNotCount, seen);
+  if (coverage.scopeNote !== undefined && (typeof coverage.scopeNote !== 'string' || coverage.scopeNote.trim() === '')) {
+    throw new Error('coverage scopeNote must be text.');
+  }
+}
+
 export function assertDeclaredLimits(limits: readonly DeclaredLimit[]): void {
   for (const limit of limits) {
     if (typeof limit.label !== 'string' || limit.label.trim() === '' || !LIMIT_ENFORCEMENTS.has(limit.enforcement)) {
@@ -298,6 +335,7 @@ export function assertDeclaredLimits(limits: readonly DeclaredLimit[]): void {
     if (limit.enforcedBy !== undefined && typeof limit.enforcedBy !== 'string') {
       throw new Error('enforcedBy must be a name.');
     }
+    if (limit.coverage) assertCoverage(limit.coverage);
   }
 }
 
@@ -484,6 +522,17 @@ export function limitDeclaration(limit: DeclaredLimit): string {
   }
   if (limit.enforcement === 'agent-instruction') return 'Instruction only, not enforced.';
   return 'Enforcement unknown. Declared by the integrator.';
+}
+
+/** What a limit counts. Missing coverage stays unlabeled rather than looking total. */
+export function coverageDeclaration(coverage: LimitCoverage | undefined): string {
+  if (!coverage) return 'Coverage not declared';
+  const parts: string[] = [];
+  if (coverage.doesNotCount.length > 0) parts.push(`Doesn't count: ${coverage.doesNotCount.join(', ')}`);
+  if (coverage.counts.length > 0) parts.push(`Counts: ${coverage.counts.join(', ')}`);
+  if (coverage.scopeNote) parts.push(coverage.scopeNote.replace(/[.]+$/, ''));
+  if (parts.length === 0) parts.push('Coverage declared with no types');
+  return `${parts.join('. ')}. Declared by the integrator.`;
 }
 
 export interface ReceiptApprover {

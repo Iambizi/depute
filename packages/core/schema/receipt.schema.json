@@ -512,6 +512,10 @@
         },
         "enforcedBy": {
           "type": "string"
+        },
+        "coverage": {
+          "$ref": "#/definitions/LimitCoverage",
+          "description": "Absent means the integrator has not said what this limit counts."
         }
       },
       "required": [
@@ -529,6 +533,37 @@
         "agent-instruction",
         "unknown"
       ]
+    },
+    "LimitCoverage": {
+      "type": "object",
+      "properties": {
+        "counts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "doesNotCount": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scopeNote": {
+          "type": "string"
+        },
+        "declaredBy": {
+          "type": "string",
+          "const": "integrator"
+        }
+      },
+      "required": [
+        "counts",
+        "doesNotCount",
+        "declaredBy"
+      ],
+      "additionalProperties": false,
+      "description": "Action types the integrator says a limit counts, and the ones it leaves out. Names are free text. depute does not check them."
     },
     "ReceiptActor": {
       "type": "object",

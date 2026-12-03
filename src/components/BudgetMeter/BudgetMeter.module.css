@@ -217,6 +217,8 @@
 
 .limitName {font-weight: var(--ax-weight-semibold);}
 
+.limitCoverage {flex-basis: 100%;}
+
 .declaredBadge {background: var(--ax-bg-subtle);
   color: var(--ax-fg-default);}
 

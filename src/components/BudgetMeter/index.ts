@@ -4,6 +4,7 @@ export type {
   BudgetUnit,
   BudgetSeverity,
   DeclaredLimit,
+  LimitCoverage,
   SmallPayment,
   SmallPaymentBurst,
 } from './BudgetMeter.types';

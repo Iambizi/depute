@@ -1,0 +1,27 @@
+---
+title: What your limits don't count
+description: A limit on screen says which action types it counts, and which it leaves out.
+---
+
+import { StorybookEmbed } from '@/components/storybook-embed';
+
+A cap can look total while other ways of moving funds still sit outside it. [Budget Meter](/docs/components/budget-meter) and [Capability Matrix](/docs/components/capability-matrix) say what a declared limit counts and what it does not. The pattern is on the [approval record](/docs/approval-record).
+
+## The line
+
+| What the host passes | What the row says |
+| --- | --- |
+| No `coverage` | Coverage not declared |
+| `doesNotCount` | Doesn't count: those names. Declared by the integrator. |
+| `counts` | Counts: those names, in the same sentence. |
+| `scopeNote` | That note, after the lists. |
+
+`coverage.declaredBy` is `integrator`. The names are free text. depute does not check that a transfer, a swap, a bridge, or any other named type is actually inside or outside the limit. The word "enforced" stays on the enforcement line, and only when `enforcement` is `server`.
+
+The lists are stored on `limits` in the approval receipt, and the hash covers them. A receipt that omits `coverage` still verifies. A grant row shows the same words. The grant row is not a receipt. The hashed copy is the limit snapshot on the approval, when the host puts that snapshot on the receipt.
+
+<StorybookEmbed story="v2-compliance-forensics-budgetmeter--cap-that-does-not-count-swaps" />
+
+## An illustration
+
+A one-cent cap that counts transfers and does not count swaps, bridges, or token approvals is an illustration of this pattern, reviewed 20 November 2026. It is not a finding about a particular wallet. depute does not claim the cap works that way. It shows the words the integrator declared.

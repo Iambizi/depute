@@ -73,7 +73,7 @@ Render `CapabilityMatrix` inside a `DelegationGate` when an agent is spawned, en
 | `capabilities` | `Capability[]` | — | List of defined permissions |
 | `groupByCategory` | `boolean` | `true` | Group capabilities by category |
 | `highlightDenied` | `boolean` | `true` | Emphasize denied/none permissions |
-| `grants` | `LiveGrant[]` | — | Standing grants: agent, scope, limit, expiry, last use. Optional counterparty and approval receipt hash. No expiry says "No expiry". |
+| `grants` | `LiveGrant[]` | — | Standing grants: agent, scope, limit, expiry, last use. Optional counterparty, approval receipt hash, and `coverage`. No expiry says "No expiry". Missing coverage says "Coverage not declared". |
 | `onRevoke` | `(grant) => void \| Promise<{ state } \| void>` | — | Asks the host to revoke. "Revoked" only after `{ state: 'confirmed' }`. A void return stays "Revoke requested". |
 | `revokeMethod` | `'provider-ui' \| 'api' \| 'credential-rotation' \| 'other'` | `'other'` | How the host says the revoke was sent. Declared. |
 | `revokeTimeoutMs` | `number` | — | After this wait with no answer, the row is Unknown and can be retried. No default. |
@@ -81,6 +81,8 @@ Render `CapabilityMatrix` inside a `DelegationGate` when an agent is spawned, en
 
 ## Design rationale
 
-`grants` lists what is still live. A grant with no `expiresAt` says "No expiry". Revoke writes a receipt with `kind: "revoke"`. The row says "Revoked (confirmed by host)" only after the host confirms. Otherwise it stays "Revoke requested" or "Unknown". The counterparty, the method, and the confirmation are declared. [Delegation Gate](/docs/components/delegation-gate) remains the approve or deny step for a new or changed grant. This matrix does not approve one. The pattern is in the [approval record](/docs/approval-record) and [Proving you revoked an agent](/docs/proving-revocation).
+`grants` lists what is still live. A grant with no `expiresAt` says "No expiry". Revoke writes a receipt with `kind: "revoke"`. The row says "Revoked (confirmed by host)" only after the host confirms. Otherwise it stays "Revoke requested" or "Unknown". The counterparty, the method, and the confirmation are declared. [Delegation Gate](/docs/components/delegation-gate) remains the approve or deny step for a new or changed grant. This matrix does not approve one.
+
+A grant can also say what its limit counts. The row shows `coverage`, or "Coverage not declared" when the host omits it. That sentence is declared. The row is not a receipt. The hashed copy is the `limits` snapshot on the approval receipt, when the host stored one. The pattern is in the [approval record](/docs/approval-record), [What your limits don't count](/docs/limit-coverage), and [Proving you revoked an agent](/docs/proving-revocation).
 
 **Why `highlightDenied`?** In security, knowing what an agent *cannot* do is often more important than what it can. Visually elevating explicit denials (e.g., "Write to Production: Denied") builds trust that guardrails are actively in place.

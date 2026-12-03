@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { IconCheck, IconCircle, IconDot, IconX } from '../../utils/icons';
 import { VisuallyHidden } from '../../utils/a11y';
-import { buildRevokeReceipt, isReceiptHash, type ApprovalReceipt, type RevokeMethod } from '../../utils/receipt';
+import { buildRevokeReceipt, coverageDeclaration, isReceiptHash, type ApprovalReceipt, type RevokeMethod } from '../../utils/receipt';
 import { downloadApprovalReceipt } from '../../utils/receiptDownload';
 import type {
   CapabilityMatrixProps,
@@ -176,6 +176,7 @@ function GrantRow({
     <li className={styles.grant}>
       <p className={styles.grantTitle}>{grant.agentId}{grant.onBehalfOf ? ` for ${grant.onBehalfOf}` : ''}</p>
       <p>{grant.scope}{grant.limit ? ` · ${grant.limit}` : ''}</p>
+      <p>{coverageDeclaration(grant.coverage)}</p>
       {grant.counterparty && <p>Counterparty {grant.counterparty}</p>}
       <p>{grant.expiresAt ? `Expires ${grant.expiresAt}` : 'No expiry'}</p>
       {grant.lastUsedAt && <p>Last used {grant.lastUsedAt}</p>}
