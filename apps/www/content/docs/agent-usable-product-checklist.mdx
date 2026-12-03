@@ -1,0 +1,169 @@
+---
+title: Agent-Usable Product Checklist
+description: A practical guide for product teams on making a product usable by AI agents. Counterpart to the depute lexicon Failures section — that page catalogs what breaks, this one catalogs what to build.
+---
+
+The depute [lexicon](/docs/lexicon) catalogs failure modes — automation bias, execution amnesia, responsibility diffusion, rogue tool use, and the rest. This page is the counterpart. It catalogs what a product needs to build so an arriving agent can be identified, scoped, approved, and audited.
+
+This is internal depute documentation. It is not a schema change and it does not add a locked decision.
+
+Origin: Friends of LCA newsletter issue 31, "Can agents use your product?", by Theo at LCA (`friendsof@latecheckout.agency`), sent 3 December 2026 at 12:27 PM ET. Where a sentence is taken from that issue, an Origin tag says so. Recommendations are labeled as such. They are not claims from Theo, and they are not new depute decisions.
+
+## Frame
+
+### Three ways a customer reaches you
+
+Customers used to come straight to you. They now also ask an assistant or send an agent, and the product has to work for all three.
+
+- **Direct:** the customer comes to your site, app, or store.
+- **Through an assistant:** the customer is in ChatGPT, Claude, Gemini, or Siri, and you show up inside the answer.
+- **Through an agent:** the customer hands off the job-to-be-done. The agent keeps working after the person closes the app, and comes back with a result.
+
+Origin: Friends of LCA 31, Theo. The issue names OpenAI's dots, Claude Duet, Meta's Muse, Instinct, and Grok Bot as agents that run on their own computers in the cloud.
+
+Theo's restaurant analogy: direct is the guest walking in and getting the full experience. In an assistant, you are a counter in someone else's world (a food court in a mall). With an agent, it is delivery: a courier is at the back door, and all that matters is whether the kitchen can handle the order.
+
+Not every job-to-be-done needs an agent. Theo's example: a Friday-night takeout reorder can work by exposing the tools and letting the customer's assistant do the talking. A fit question, a complaint, or a negotiation — anything where judgment or the company's voice matters — is where a company agent earns its keep.
+
+## Identity and permission
+
+Sierra's Poppy (Personal Agent Protocol) is, in Theo's wording, "a front desk for agents: who is this, who sent them, and what are they allowed to touch?" Every Shopify store now publishes a Poppy file automatically.
+
+Origin: Friends of LCA 31, Theo, describing Sierra's Poppy announcement. The three questions below are that front-desk wording, mapped to existing depute types. This mapping is not a new depute decision.
+
+### Who is this (actor)
+
+The product must be able to name the agent that showed up.
+
+Mapped to depute `ReceiptActor` fields already in use: `agentId`, `vendor`, `model`, and `credentialMode`.
+
+### Who sent them (on-behalf-of)
+
+The product must be able to name the human (or organization) the agent is acting for.
+
+Mapped to depute `ReceiptActor.onBehalfOf`.
+
+### What are they allowed to touch (capability grants)
+
+The product must declare, display, and be able to revoke the grants for this visit — the tools, data, and actions in scope.
+
+Mapped to depute `CapabilityMatrix`, which shows live grants, and `DelegationGate`, which handles revoke. See also the lexicon entries for Capability and Mandate.
+
+Also described as: front desk for agents, Poppy, Personal Agent Protocol.
+
+## Entry paths
+
+When an assistant or an agent comes for a product, it has four ways in.
+
+Origin: Friends of LCA 31, Theo. The requirement notes under each path are recommendations, except where they restate something the issue already names.
+
+### Reads your site in its own browser
+
+The agent loads public pages the way a person would, in a browser the agent controls.
+
+Recommendation: do not treat a visual homepage as sufficient. The kitchen still has to handle the order if the courier never walks through the dining room. Machine-readable content, stable URLs, and a short description a model can read should supplement the human-facing site.
+
+### Calls your tools
+
+The agent invokes APIs, plugins, or tools directly.
+
+Recommendation: publish stable tool schemas and the few sentences that describe what each tool does, written for a model to read. Friends of LCA 31 says those sentences "are now doing the job your packaging and your homepage used to do."
+
+### Opens your app in its window
+
+The product opens as a panel or surface beside the assistant conversation.
+
+Origin: Friends of LCA 31 lists recent launches in this pattern — OpenAI plugin extensions; Anthropic interactive connectors (a full app such as Notion, Canva, or Vercel opening next to the chat); Google Connected Apps inside Gemini and Search; Grok connectors and Grok Bot; and Apple's App Intents as the way into third-party apps from Siri.
+
+Recommendation: if the product has an in-app surface hosted by an assistant, that surface should still answer the three identity-and-permission questions, not only render the existing dashboard.
+
+### Talks to your agent
+
+The customer's agent speaks to the company's agent, or reaches the company through a business agent, its website, or its APIs.
+
+Origin: Friends of LCA 31, on Poppy. "Poppy lets a personal agent reach a company through its business agent, its website or its APIs, so that front desk can be staffed or self-serve."
+
+## Human approval gate
+
+### The Turkish Airlines pattern
+
+Turkish Airlines is among the first live Poppy examples in the issue: a Miles&Smiles member's agent can check fares and flight status and look for a business-class upgrade, which the member approves before paying.
+
+Origin: Friends of LCA 31, Theo.
+
+The lookup is delegated. The payment is not. That is an L3-shaped boundary as the lexicon already defines it: **Agent operates, human approves.** The agent can run end-to-end, and an irreversible action waits for an explicit human confirmation.
+
+Mapped to existing depute facts, not new decisions:
+
+- Tiered signing: an app Ed25519 key, plus a WebAuthn passkey with user verification for high-stakes approvals.
+- A 10-minute expiry, enforced by the backend.
+- The UI for that confirmation is `ApprovalGate`. The backend records it. Components are UI and callbacks. Enforcement is the caller's backend.
+- Related lexicon patterns: staged approval (Preview → Confirm → Execute), scoped grant (not a binary yes forever), and the Audit Triad (`DecisionRecord`, `TransactionReceipt`, `SessionOverview`).
+
+## Checklist
+
+Concrete requirements for an agent-usable product. Items that restate Friends of LCA 31 are tagged with that origin. Items that map to existing depute surfaces say so. Anything beyond those two sources is a recommendation.
+
+### Machine-readable short descriptions
+
+The few sentences describing what your tools do, written for a model to read, now do the job packaging and the homepage used to do.
+
+Origin: Friends of LCA 31, Theo.
+
+Recommendation: publish those descriptions next to, not instead of, the human-facing homepage. Keep them accurate; assistants can pick and use an installed plugin automatically when they judge it relevant.
+
+### Stable tool schemas
+
+Recommendation: tool and API contracts should be explicit, versioned, and stable enough that an agent can call them without scraping a changing UI. This is the "calls your tools" path in usable form. depute's `CapabilityMatrix` is the supervision surface for the programmatic contract an agent was granted.
+
+### Explicit consent and spending-limit surfaces
+
+The Turkish Airlines example requires the member to approve before paying. depute already has `DeclaredLimit`, `BudgetMeter` (session budget vs. burn rate), and scoped grants that are resource-bounded, time-bounded, and revocable.
+
+Recommendation: expose those limits to the arriving agent and to the human who sent it, before money moves.
+
+### More than a side menu or dashboard
+
+A 14-item side menu, a busy dashboard, and deterministic, rigid paths "might not cut it."
+
+Origin: Friends of LCA 31, Theo, writing about the in-product agent for customers who still come direct.
+
+Recommendation: do not make a rigid human navigation tree the only interface. Keep the direct path; add the four entry paths above.
+
+### Events, and relevance as the price of entry
+
+A product can be proactive inside assistants via events: an order shipped, a price dropped, a renewal is due. The agent decides whether the product is worth its person's attention. "Relevance is the price of entry."
+
+Origin: Friends of LCA 31, Theo. The issue cites ChatGPT plugin-extension events and Claude Duet's morning brief from connected apps.
+
+### Receipts and an audit trail
+
+Recommendation: after an irreversible action, record what was authorized and what actually happened. This maps to the lexicon's Audit Triad: `DecisionRecord` (who approved, why, under what policy), `TransactionReceipt` (what the machine did), and `SessionOverview` (the session blast radius). A hash or signature shown in a receipt is supplied by the backend. The component does not create one.
+
+### Revocation
+
+Recommendation: grants must be revocable while the agent still has them, not only at the original approval. Mapped to `DelegationGate`, which handles revoke, and to the lexicon's scoped-grant rule: a grant is scoped to a specific target, resource-bounded, time-bounded, and revocable at any time.
+
+## What not to do
+
+### Do not treat unattended tool install as a solved problem
+
+ChatGPT uses an installed plugin automatically when it thinks the plugin is relevant, and can suggest one mid-conversation. a16z expects agents to pick and install tools with no human involved.
+
+Origin: Friends of LCA 31, Theo.
+
+That expectation is a risk surface for the three identity-and-permission questions, not a feature to copy blindly. Recommendation: if a product can be discovered, installed, or granted new tools by an agent, keep a human approval gate on install and on any expansion of what the agent may touch — especially spend, credentials, and irreversible actions. The three Poppy questions still apply after the tool is in the room.
+
+### Do not force an agent into every job
+
+"Not everyone, or every job-to-be-done, needs an agent. That's okay. don't force AI and agents into everything."
+
+Origin: Friends of LCA 31, Theo.
+
+### Do not assume the existing dashboard is the agent interface
+
+Rigid deterministic paths and a busy dashboard may fail both the customer who still comes direct and the courier at the back door. Recommendation: design the kitchen (tools, identity, grants, approvals, receipts) as carefully as the dining room.
+
+---
+
+Internal only. Do not reply to Theo, and do not request the 18-protocol blueprint from this document.
