@@ -1,0 +1,32 @@
+---
+title: MCP elicitation
+description: When a tool asks the person to approve, Approval Gate is the surface.
+---
+
+When a tool asks the person for a decision, that approval belongs on [Approval Gate](/docs/components/approval-gate). The payload the person is shown is the presented payload. The channel is the existing `approvalChannel`. The host declares both. depute does not talk to the tool, and it does not check that the agent cannot read the screen.
+
+This is a design note. There is no new component and no new receipt field.
+
+The pattern is on the [approval record](/docs/approval-record). How a channel is declared is in [Approval channels](/docs/approval-channels).
+
+## The surface
+
+The host maps the request onto the gate: a title, a description, and the presented payload. A payment includes the payee and the amount on that payload. Reject stays available.
+
+The host sets `approvalChannel`. An approval drawn where the agent can read it uses `in-agent-ui` or `chat`, with `agentReachable` of `yes`. The gate already shows "This approval code could be read by the agent," and a high-stakes Approve stays off when the declaration is `yes` or `unknown`. An in-app approval the host says the agent cannot read uses `agentReachable` of `no`. The receipt stores that declaration. The words stay "Declared by integrator."
+
+depute does not check the declaration, and it does not open a connection to the tool.
+
+## What this note leaves open
+
+It does not choose a chat product, and it does not add a shared decision path for chat. That path stays a separate question.
+
+It does not add a receipt field. The presented payload and `approvalChannel` are the record. Editing either one fails `verify` for the same reason it does today: both already sit inside the hash.
+
+It does not name a settlement destination.
+
+## An illustration
+
+Robinhood's account of agent trading, reviewed 14 December 2026, says per-trade approval inside the app is planned and not yet shipped. That is an illustration of an approval that has to live where the person already is. It is not the requirement, and depute does not claim the product works that way.
+
+Approvals asked inside a chat, reviewed 7 December 2026, are a second illustration of the same pattern. They are not the requirement either.
