@@ -54,10 +54,10 @@ function TreeNode({ node, depth, selectedNodeId, onNodeClick }: TreeNodeProps) {
   };
 
   return (
-    <li className={styles.treeItem}>
-      {/* Node card */}
+    <li className={styles.treeItem} role="treeitem" aria-expanded={hasChildren ? expanded : undefined}>
+      {/* Node row */}
       <div
-        className={`${styles.node} ${styles[`depth${Math.min(depth, 3)}`] ?? ''} ${
+        className={`${styles.node} ${
           isSelected ? styles.nodeSelected : ''
         } ${isClickable ? styles.nodeClickable : ''}`}
         onClick={isClickable ? handleClick : undefined}
@@ -161,7 +161,6 @@ export const OrchestratorView: React.FC<OrchestratorViewProps> = ({
       <div className={styles.canvas}>
         {nodes.length === 0 ? (
           <div className={styles.empty}>
-            <span className={styles.emptyIcon}>⬡</span>
             <p>No agents spawned yet.</p>
           </div>
         ) : (

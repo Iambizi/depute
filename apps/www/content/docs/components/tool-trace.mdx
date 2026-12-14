@@ -9,6 +9,8 @@ import { ToolTraceDemo } from '@/components/demos/ToolTraceDemo';
 import { ComponentPreview } from '@/components/component-preview';
 import { StorybookEmbed } from '@/components/storybook-embed';
 
+Answers: [Rogue Tool Use](/docs/lexicon#rogue-tool-use), [L1 Human-Led](/docs/lexicon#l1-human-led).
+
 ## Install
 
 <Tabs groupId="package-manager" items={["npm", "pnpm", "yarn", "bun"]} persist>
@@ -93,6 +95,10 @@ export function App() {
 | `maxHeight` | `string` | `undefined` | Maximum height of the container before an internal scrollbar appears (e.g., `'400px'`). |
 | `onEntryClick` | `(call: ToolCall) => void` | `undefined` | Callback fired when a user clicks on a tool call entry. |
 | `expandable` | `boolean` | `false` | If true, entries can be clicked to expand and reveal their raw JSON input and output. |
+| `expectedIntervalMs` | `number` | — | How long a quiet run may last before the trace warns. |
+| `lastRunAt` | `number` | — | Unix milliseconds of the last run the host observed. |
+| `nowMs` | `number` | — | Unix milliseconds. The stale warning stays off until this is set. |
+| `onStale` | `() => void` | — | Fires when the last run is older than the expected interval. |
 
 ## When to use
 
@@ -124,6 +130,8 @@ Plan Card → Approval Gate → Run Controls → [Tool Trace] → Artifact Card
 It updates asynchronously. As soon as the agent completes its final tool call, the flow concludes with an `Artifact Card`.
 
 ## Design rationale
+
+A call can carry `provenance` with a source, an optional url, and a trust value. An untrusted source is marked on that row. The rule is in [Approval record](/docs/approval-record).
 
 **Why comprehension over logging?** Standard terminal logs are unreadable for non-engineers. Tool Trace formats JSON inputs and outputs into a structured UI, translating machine process into human-readable proof of work.
 

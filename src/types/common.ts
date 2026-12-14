@@ -20,6 +20,9 @@ export type RunState = 'idle' | 'running' | 'paused' | 'completed' | 'failed';
 /** Approval gate status */
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'expired';
 
+/** Operational status shared by orchestrator nodes, roster rows, and subagent cards. */
+export type AgentStatus = 'idle' | 'working' | 'blocked' | 'failed' | 'completed';
+
 /** Confidence level thresholds */
 export type ConfidenceLevel = 'high' | 'medium' | 'low';
 
@@ -38,6 +41,13 @@ export interface PlanStep {
   timestamp?: string;
 }
 
+/** Where a tool call's instruction came from. */
+export interface ToolCallProvenance {
+  source: string;
+  url?: string;
+  trust: 'trusted' | 'untrusted' | 'unknown';
+}
+
 /** A single tool call entry */
 export interface ToolCall {
   id: string;
@@ -54,6 +64,8 @@ export interface ToolCall {
     writesState?: boolean;
     externalAction?: boolean;
   };
+  /** Source of this call. An untrusted value is marked on the row. */
+  provenance?: ToolCallProvenance;
 }
 
 /** An artifact produced by agent execution */

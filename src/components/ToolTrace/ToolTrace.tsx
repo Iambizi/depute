@@ -45,6 +45,23 @@ const STATUS_DOT_CLASSES: Record<string, string> = {
   failed: styles.dotFailed,
 };
 
+function trustLabel(trust: 'trusted' | 'untrusted' | 'unknown'): string {
+  if (trust === 'untrusted') return 'Untrusted';
+  if (trust === 'trusted') return 'Trusted';
+  return 'Unknown';
+}
+
+function safeHttpUrl(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
 function formatDuration(ms: number): string {
   if (ms < 1000) return `${ms}ms`;
   return `${(ms / 1000).toFixed(1)}s`;
@@ -61,6 +78,10 @@ export function ToolTrace({
   onEntryClick,
   expandable = true,
   className,
+  expectedIntervalMs,
+  lastRunAt,
+  nowMs,
+  onStale,
 }: ToolTraceProps) {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -90,6 +111,24 @@ export function ToolTrace({
     }
   }, [calls, announce]);
 
+  const stale = expectedIntervalMs != null
+    && lastRunAt != null
+    && nowMs != null
+    && Number.isFinite(expectedIntervalMs)
+    && Number.isFinite(lastRunAt)
+    && Number.isFinite(nowMs)
+    && nowMs - lastRunAt > expectedIntervalMs;
+
+  useEffect(() => {
+    if (stale) onStale?.();
+  }, [stale, onStale]);
+
+  const staleRow = stale && lastRunAt != null ? (
+    <p className={styles.stale} role="status">
+      No sweep since {new Date(lastRunAt).toISOString()}.
+    </p>
+  ) : null;
+
   const toggleExpand = useCallback((id: string) => {
     setExpandedIds((prev) => {
       const next = new Set(prev);
@@ -111,6 +150,7 @@ export function ToolTrace({
         aria-label="Tool trace"
       >
         <div className={styles.emptyState}>No tool calls yet</div>
+        {staleRow}
         <AnnouncerRegion />
       </div>
     );
@@ -122,6 +162,7 @@ export function ToolTrace({
       role="log"
       aria-label="Tool trace"
     >
+      {staleRow}
       <div
         ref={scrollRef}
         className={styles.scrollContainer}
@@ -184,6 +225,28 @@ export function ToolTrace({
                       )}
                       {call.policyFlags.externalAction && (
                         <span className={styles.policyBadge}>external</span>
+                      )}
+                    </div>
+                  )}
+
+                  {call.provenance && (
+                    <div className={styles.provenance}>
+                      <span className={call.provenance.trust === 'untrusted' ? `${styles.trustTag} ${styles.trustUntrusted}` : styles.trustTag}>
+                        {trustLabel(call.provenance.trust)}
+                      </span>
+                      <span>{call.provenance.source}</span>
+                      {call.provenance.url && (
+                        safeHttpUrl(call.provenance.url)
+                          ? (
+                            <a
+                              className={styles.sourceLink}
+                              href={safeHttpUrl(call.provenance.url) ?? undefined}
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              {call.provenance.url}
+                            </a>
+                          )
+                          : <span>{call.provenance.url}</span>
                       )}
                     </div>
                   )}

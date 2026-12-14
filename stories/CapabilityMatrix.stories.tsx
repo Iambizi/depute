@@ -44,6 +44,66 @@ export const FintechAgent: Story = {
   },
 };
 
+export const GrantCoverage: Story = {
+  name: 'Grant coverage',
+  args: {
+    title: 'Standing grants',
+    agentId: 'pay-bot',
+    capabilities: [
+      { name: 'usdc.transfer', permission: 'conditional', condition: 'under the grant' },
+    ],
+    grants: [
+      {
+        id: 'g1',
+        agentId: 'pay-bot',
+        onBehalfOf: 'Ada',
+        scope: 'USDC transfers',
+        limit: '$0.01',
+        coverage: {
+          counts: ['transfer'],
+          doesNotCount: ['swap', 'bridge', 'token-approval'],
+          declaredBy: 'integrator',
+        },
+      },
+      { id: 'g2', agentId: 'pay-bot', onBehalfOf: 'Ada', scope: 'Read balances' },
+    ],
+  },
+};
+
+export const LiveGrants: Story = {
+  name: 'Live grants',
+  args: {
+    title: 'Standing grants',
+    agentId: 'pay-bot',
+    capabilities: [
+      { name: 'usdc.transfer', permission: 'conditional', condition: 'under the grant' },
+    ],
+    grants: [
+      { id: 'g1', agentId: 'pay-bot', onBehalfOf: 'Ada', scope: 'USDC transfers', limit: '100 USD', expiresAt: '2026-11-09T18:00:00.000Z', lastUsedAt: '2026-11-09T12:00:00.000Z' },
+      { id: 'g2', agentId: 'pay-bot', onBehalfOf: 'Ada', scope: 'Read balances' },
+    ],
+  },
+};
+
+export const RevokeReceipt: Story = {
+  name: 'Revoke receipt',
+  render: () => (
+    <CapabilityMatrix
+      title="Standing grants"
+      agentId="pay-bot"
+      capabilities={[{ name: 'usdc.transfer', permission: 'conditional', condition: 'under the grant' }]}
+      revokeMethod="provider-ui"
+      grants={[
+        { id: 'g1', agentId: 'pay-bot', onBehalfOf: 'Ada', scope: 'USDC transfers', limit: '100 USD', counterparty: 'Example Bank' },
+        { id: 'g2', agentId: 'pay-bot', onBehalfOf: 'Ada', scope: 'Read balances', counterparty: 'Example Bank' },
+      ]}
+      onRevoke={async (grant) => (
+        grant.id === 'g2' ? { state: 'unknown' } : { state: 'confirmed', method: 'provider-ui' }
+      )}
+    />
+  ),
+};
+
 export const FlatList: Story = {
   name: 'Flat (No Groups)',
   args: {

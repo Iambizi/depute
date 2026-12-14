@@ -9,16 +9,136 @@ import './styles/index.css';
 
 // Shared types
 export type {
-  PlanStepStatus,
-  RunState,
+  AgentStatus,
   ApprovalStatus,
   ConfidenceLevel,
+  PlanStepStatus,
+  RunState,
   PlanStep,
   ToolCall,
   Artifact,
 } from './types/common';
 
 export { getConfidenceLevel } from './types/common';
+
+export type {
+  ApprovalHandoff,
+  HandoffContext,
+  PresentedAmount,
+  PresentedLineItem,
+  PresentedPayload,
+  PresentedPayee,
+  PresentedProvenance,
+  PresentedScope,
+  ProvenanceTrust,
+} from './types/core';
+
+export type {
+  ApprovalReceipt,
+  ReceiptAppSigner,
+  ReceiptDecision,
+  DeclaredLimit,
+  LimitCoverage,
+  LimitEnforcement,
+  ReceiptActor,
+  CredentialMode,
+  TermsShown,
+  PaymentFollowUp,
+  PaymentFollowUpState,
+  StopOutcomeItem,
+  StopReport,
+  RevokeMethod,
+  RevokeNotice,
+  RevokeRecord,
+  RevokeState,
+  ApprovalRequirement,
+  RequirementStatus,
+  ReceiptPasskeySigner,
+  ReceiptKind,
+  AutonomyMode,
+  MandateCriteria,
+  MandateRecord,
+  AuthorizedBy,
+  DecidedBy,
+  DecidedBySource,
+  OversightAgency,
+  OversightConsequence,
+  OversightLevel,
+  OversightProfile,
+  CounterpartyPolicy,
+  CounterpartyStance,
+  ApprovalUseReason,
+  BindingDisplay,
+  ReceiptVerification,
+} from './utils/receipt';
+export {
+  buildMandateReceipt,
+  buildDecisionReceipt,
+  buildPaymentFollowUp,
+  buildRevokeNotice,
+  buildRevokeReceipt,
+  buildReceipt,
+  buildSignedDecisionReceipt,
+  actorWarning,
+  requirementsNeedCheck,
+  DEFAULT_APPROVAL_EXPIRY_MS,
+  approvalDeadline,
+  approvalUsable,
+  describeOversight,
+  counterpartyBannerCopy,
+  bindingStatusText,
+  executionMatches,
+  coverageDeclaration,
+  limitDeclaration,
+  receiptCheckLabel,
+  verify,
+} from './utils/receipt';
+export {
+  createEd25519AppSigner,
+  createPasskeySigner,
+  createReceiptVerifier,
+  generateEd25519KeyPair,
+} from './utils/receiptSign';
+export type {
+  ApprovalPolicy,
+  ApprovalTrigger,
+  ChangeInitiator,
+  ChangeRequest,
+  ChangeRequestKind,
+  PayeeGrant,
+  SmallPayeeRef,
+  SmallPayment,
+  SmallPaymentBurst,
+  SmallPaymentBurstInput,
+} from './utils/triggers';
+export {
+  DEFAULT_MAX_SMALL_TX_COUNT,
+  DEFAULT_SMALL_TX_THRESHOLD,
+  DEFAULT_SMALL_TX_WINDOW_MS,
+  changeKindLabel,
+  justificationLength,
+  requiredJustificationLength,
+  requiresApproval,
+  smallPaymentBurst,
+} from './utils/triggers';
+export type {
+  AgentReachability,
+  ApprovalChannel,
+  ApprovalChannelKind,
+  ChannelRequirement,
+} from './utils/channel';
+export {
+  approvalSatisfiedByCode,
+  channelAllows,
+  channelBlocksApproval,
+  requiredChannelFor,
+} from './utils/channel';
+export type { AgreementChoice, AgreementDecision, AgreementRate, AgreementRateInput } from './utils/agreement';
+export {
+  DEFAULT_AGREEMENT_THRESHOLD,
+  DEFAULT_MINIMUM_AGREEMENT_DECISIONS,
+  agreementRate,
+} from './utils/agreement';
 
 // A11y utilities
 export { VisuallyHidden, useAnnouncer, useFocusTrap } from './utils/a11y';
@@ -48,7 +168,7 @@ export type { AutomationBiasAlertProps, AutomationBiasThresholds, ApprovalEvent 
 
 // --- v1 Orchestration Primitives ---
 export { OrchestratorView } from './components/OrchestratorView';
-export type { OrchestratorViewProps, OrchestratorNode, AgentStatus } from './components/OrchestratorView';
+export type { OrchestratorViewProps, OrchestratorNode } from './components/OrchestratorView';
 
 export { AgentRoster } from './components/AgentRoster';
 export type { AgentRosterProps, AgentRosterItem } from './components/AgentRoster';

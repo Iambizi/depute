@@ -18,16 +18,24 @@ const meta: Meta<typeof ApprovalGate> = {
 export default meta;
 type Story = StoryObj<typeof ApprovalGate>;
 
+const STORY_NOW = 1_735_689_600_000;
+
+function storyApproval(
+  partial?: Parameters<typeof generateMockApproval>[0],
+): ReturnType<typeof generateMockApproval> & { now: number } {
+  return { ...generateMockApproval(partial), now: STORY_NOW };
+}
+
 // ============================================================
 // SHARED STORIES
 // ============================================================
 
 export const Default: Story = {
-  args: generateMockApproval({ status: 'pending', mode: 'simple' }),
+  args: storyApproval({ status: 'pending', mode: 'simple' }),
 };
 
 export const AllFeatures: Story = {
-  args: generateMockApproval({
+  args: storyApproval({
     mode: 'staged',
     status: 'pending',
     timeoutSeconds: 120,
@@ -39,22 +47,22 @@ export const AllFeatures: Story = {
 // State stories
 export const StatePending: Story = {
   name: 'State: Pending',
-  args: generateMockApproval({ status: 'pending' }),
+  args: storyApproval({ status: 'pending' }),
 };
 
 export const StateApproved: Story = {
   name: 'State: Approved',
-  args: generateMockApproval({ status: 'approved' }),
+  args: storyApproval({ status: 'approved' }),
 };
 
 export const StateRejected: Story = {
   name: 'State: Rejected',
-  args: generateMockApproval({ status: 'rejected' }),
+  args: storyApproval({ status: 'rejected' }),
 };
 
 export const StateExpired: Story = {
   name: 'State: Expired (Countdown)',
-  args: generateMockApproval({ status: 'pending', timeoutSeconds: 30 }),
+  args: storyApproval({ status: 'pending', timeoutSeconds: 30 }),
 };
 
 // ============================================================
@@ -64,7 +72,7 @@ export const StateExpired: Story = {
 export const PrototypeQuickStart: Story = {
   name: 'Quick Start: Prototype Approval Flow',
   render: () => {
-    const base = generateMockApproval({ status: 'pending', mode: 'simple' });
+    const base = storyApproval({ status: 'pending', mode: 'simple' });
     const [status, setStatus] = useState<'pending' | 'approved' | 'rejected' | 'expired'>('pending');
 
     return (
@@ -128,7 +136,7 @@ export const TestVariations: Story = {
 export const SimulateRealTimeUpdates: Story = {
   name: 'Simulate Real-Time Updates — Staged Mode',
   render: () => {
-    const base = generateMockApproval({ mode: 'staged', status: 'pending', confidence: 72 });
+    const base = storyApproval({ mode: 'staged', status: 'pending', confidence: 72 });
     const [status, setStatus] = useState<'pending' | 'approved' | 'rejected' | 'expired'>('pending');
     const [key, setKey] = useState(0);
 
@@ -181,12 +189,12 @@ export const AsyncHandoffFlow: Story = {
         />
         {status === 'handoff_pending' && (
            <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem', fontFamily: 'sans-serif', fontSize: '12px' }}>
-             <button onClick={() => setStatus('approved')} style={{ padding: '0.4rem', background: '#e0e7ff', border: '1px solid #4f46e5', borderRadius: '4px', cursor: 'pointer' }}>📱 Simulate Mobile SMS 'APPROVE'</button>
-             <button onClick={() => setStatus('handoff_denied')} style={{ padding: '0.4rem', background: '#fee2e2', border: '1px solid #ef4444', borderRadius: '4px', cursor: 'pointer' }}>📱 Simulate Mobile SMS 'DENY'</button>
+             <button type="button" onClick={() => setStatus('approved')}>Simulate mobile approval</button>
+             <button type="button" onClick={() => setStatus('handoff_denied')}>Simulate mobile denial</button>
            </div>
         )}
         {status !== 'pending' && status !== 'handoff_pending' && (
-           <button onClick={() => setStatus('pending')} style={{ marginTop: '1rem', padding: '0.4rem', border: '1px solid #ccc', borderRadius: '4px', cursor: 'pointer', alignSelf: 'flex-start' }}>↻ Reset Gateway</button>
+           <button type="button" onClick={() => setStatus('pending')}>Reset gateway</button>
         )}
       </div>
     );
@@ -279,7 +287,7 @@ export const WithAutomationBiasAlert: Story = {
           actionName="the deployment of this script"
         >
           <ApprovalGate
-            {...generateMockApproval({ status, title: 'Production Script Deployment' })}
+            {...storyApproval({ status, title: 'Production Script Deployment' })}
             onApprove={handleApprove}
             onReject={() => setStatus('rejected')}
           />
@@ -295,4 +303,252 @@ export const WithAutomationBiasAlert: Story = {
       </div>
     );
   }
+};
+
+export const RequiredWhy: Story = {
+  name: 'Required why',
+  args: {
+    ...storyApproval({
+      status: 'pending',
+      title: 'Pay a new vendor',
+      description: 'Approve stays off until the why reaches 100 characters. Reject stays available.',
+    }),
+    triggers: ['new-payee'],
+  },
+};
+
+export const SignedReceipt: Story = {
+  name: 'Signed receipt',
+  args: {
+    ...storyApproval({
+      status: 'pending',
+      title: 'Pay a new vendor',
+      description: 'The app key signs the receipt. A passkey is asked only when highStakes is set.',
+    }),
+    highStakes: true,
+    appSigner: {
+      sign: async () => ({ publicKey: 'app-public-key', signature: 'app-signature' }),
+    },
+    passkey: {
+      sign: async () => ({
+        algorithm: 'ES256',
+        publicKey: 'user-public-key',
+        signature: 'user-signature',
+        authenticatorData: 'authenticator-data',
+        clientDataJSON: 'client-data',
+      }),
+    },
+  },
+};
+
+export const BlindRecommendation: Story = {
+  name: 'Blind recommendation',
+  args: {
+    ...storyApproval({
+      status: 'pending',
+      title: 'Pay vendor',
+      description: 'Invoice 104 matches the grant.',
+      agentReasoning: 'The payee and the purpose are already covered.',
+    }),
+    agentRecommendation: 'approved',
+    blind: true,
+  },
+};
+
+export const MoneyChecklist: Story = {
+  name: 'Money checklist',
+  args: {
+    ...storyApproval({
+      mode: 'staged',
+      status: 'pending',
+      title: 'Pay a new vendor',
+      description: 'Invoice 1042 for office supplies.',
+    }),
+    moneyChecklist: true,
+    presentedPayload: {
+      title: 'Pay a new vendor',
+      payee: { rail: 'ach', identifier: '021000021:9981', displayName: 'Northwind Supplies' },
+      amount: { value: '240.00', currency: 'USD' },
+      lineItems: [
+        { label: 'Asset', value: 'USD' },
+        { label: 'Source account', value: 'Operating account' },
+        { label: 'Recurring terms', value: 'Once' },
+      ],
+    },
+  },
+};
+
+export const PaymentReview: Story = {
+  name: 'Payment review',
+  args: {
+    ...storyApproval({
+      mode: 'staged',
+      status: 'pending',
+      title: 'Pay a new vendor',
+      description: 'Invoice 1042 for office supplies.',
+    }),
+    presentedPayload: {
+      title: 'Pay a new vendor',
+      payee: { rail: 'ach', identifier: '021000021:9981', displayName: 'Northwind Supplies' },
+      amount: { value: '240.00', currency: 'USD' },
+    },
+  },
+};
+
+export const UntrustedSource: Story = {
+  name: 'Untrusted source',
+  args: {
+    ...storyApproval({
+      mode: 'simple',
+      status: 'pending',
+      title: 'Pay a forwarded invoice',
+      description: 'The host asked for one click. The source keeps this gate in two steps.',
+    }),
+    provenance: {
+      source: 'forwarded email',
+      url: 'https://example.com/invoice',
+      trust: 'untrusted',
+    },
+  },
+};
+
+export const ApprovalExpired: Story = {
+  name: 'Approval expired',
+  args: {
+    status: 'pending',
+    mode: 'simple',
+    title: 'Pay a vendor',
+    description: 'The display deadline has passed. The backend still decides.',
+    now: STORY_NOW,
+    issuedAt: STORY_NOW - 60_000,
+    expiresAt: STORY_NOW - 1000,
+  },
+};
+
+export const AssumedRequirements: Story = {
+  name: 'The agent assumed',
+  args: {
+    status: 'pending',
+    mode: 'simple',
+    title: 'Buy a shirt',
+    description: 'The agent filled in details the person did not confirm.',
+    now: STORY_NOW,
+    requirements: [
+      { text: 'Size large', status: 'assumed' },
+      { text: 'Color navy', status: 'confirmed-with-user' },
+      { text: 'Gift wrap', status: 'unknown' },
+    ],
+  },
+};
+
+export const SharedLogin: Story = {
+  name: 'Shared login',
+  args: {
+    status: 'pending',
+    mode: 'simple',
+    title: 'Pay salaries',
+    description: 'The agent is signed in as you.',
+    now: STORY_NOW,
+    actor: {
+      agentId: 'claude',
+      credentialMode: 'shared-user-credentials',
+      onBehalfOf: 'Ada',
+    },
+  },
+};
+
+export const AgentRequestedChange: Story = {
+  name: 'Requested by the agent',
+  args: {
+    status: 'pending',
+    mode: 'simple',
+    title: 'Raise the daily cap',
+    description: 'The agent asked to raise its own limit.',
+    now: STORY_NOW,
+    changeRequest: {
+      kind: 'raise_limit',
+      initiator: 'agent',
+      from: '100.00 USD',
+      to: '500.00 USD',
+    },
+  },
+};
+
+export const ProhibitsAgents: Story = {
+  name: 'Counterparty prohibits agents',
+  args: {
+    status: 'pending',
+    mode: 'simple',
+    title: 'Book a flight',
+    description: 'The integrator says this merchant does not allow agents.',
+    now: STORY_NOW,
+    counterpartyPolicy: {
+      stance: 'prohibits-agents',
+      sourceUrl: 'https://example.invalid/contract',
+      checkedAt: '2026-11-16T12:00:00.000Z',
+    },
+  },
+};
+
+export const OversightProfile: Story = {
+  name: 'Oversight profile',
+  args: {
+    status: 'pending',
+    mode: 'staged',
+    title: 'Pay vendor',
+    description: 'Labels derived from the gate settings.',
+    now: STORY_NOW,
+    oversight: { consequence: 'high-stakes', agency: 'person-channel', oversight: 'staged' },
+  },
+};
+
+export const AutonomyChoice: Story = {
+  name: 'Autonomy choice',
+  args: {
+    status: 'pending',
+    mode: 'simple',
+    title: 'Choose how much this agent may do',
+    description: 'Nothing is selected. Confirm none is hidden until the host allows it.',
+    now: STORY_NOW,
+    autonomyChoice: true,
+    mandateCriteria: { maxAmount: '100.00', currency: 'USD', until: '2026-12-01T00:00:00.000Z' },
+  },
+};
+
+export const SponsoredAction: Story = {
+  name: 'Sponsored or conflict',
+  args: {
+    status: 'pending',
+    mode: 'simple',
+    title: 'Sponsored offer',
+    description: 'The integrator declared a paid placement or a conflict of interest.',
+    now: STORY_NOW,
+    triggers: ['sponsored-or-conflict'],
+    autonomyChoice: true,
+    allowConfirmNone: true,
+  },
+};
+
+export const VoidedPayload: Story = {
+  name: 'Voided payload',
+  args: {
+    status: 'pending',
+    mode: 'simple',
+    title: 'Pay vendor',
+    description: 'The arguments no longer match the approval.',
+    now: STORY_NOW,
+    bindingStatus: 'voided',
+  },
+};
+
+export const UsedApproval: Story = {
+  name: 'Already used',
+  args: {
+    status: 'pending',
+    mode: 'simple',
+    title: 'Pay vendor',
+    description: 'This approval was already used.',
+    now: STORY_NOW,
+    bindingStatus: 'used',
+  },
 };

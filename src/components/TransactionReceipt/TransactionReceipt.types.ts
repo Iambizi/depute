@@ -7,6 +7,8 @@
  * @see docs/internal/research/catalog-versions/CATALOG-v2.md (Primitive 5)
  */
 
+import type { ApprovalReceipt } from '../../utils/receipt';
+
 /** Transaction status */
 export type TransactionStatus = 'success' | 'failed' | 'pending' | 'reverted';
 
@@ -61,6 +63,18 @@ export interface TransactionReceiptProps {
 
   /** Called when user requests full audit trail */
   onViewAuditTrail?: () => void;
+
+  /**
+   * Hashed approval receipt. The component displays its hash, checks it,
+   * and can download the JSON. It does not sign.
+   */
+  approvalReceipt?: ApprovalReceipt;
+
+  /**
+   * Later payment states. Each one is a separate receipt the host already built.
+   * This component only displays them.
+   */
+  followUps?: readonly { state: 'held' | 'voided' | 'refunded' | 'unknown'; at: string }[];
 
   /** Additional CSS class */
   className?: string;

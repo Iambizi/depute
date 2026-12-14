@@ -31,6 +31,13 @@ const MIRROR_FILES = [
   'src/components/ApprovalGate/ApprovalGate.types.ts',
   'src/components/ApprovalGate/index.ts',
   'src/types/common.ts',
+  'packages/core/src/presented.ts',
+  'packages/core/src/receipt.ts',
+  'packages/core/src/triggers.ts',
+  'packages/core/src/agreement.ts',
+  'packages/core/src/channel.ts',
+  'src/utils/receiptDownload.ts',
+  'src/utils/receiptSign.ts',
   'src/utils/a11y.tsx',
   'src/utils/icons.tsx',
   'src/utils/mockData.ts',
@@ -44,6 +51,7 @@ const MIRROR_FILES = [
   'src/styles/index.css',
   'skills/depute/SKILL.md',
   'skills/depute/references/design-rationale.md',
+  'skills/depute/references/lexicon.md',
   'skills/depute/references/v0-components.md',
   'skills/depute/references/v1-components.md',
   'skills/depute/references/v2-components.md',
@@ -63,8 +71,8 @@ function mirrorRepo(tamperPath) {
 }
 
 test('CLI ref is the package version, not main', () => {
-  assert.equal(VERSION, '0.5.0');
-  assert.equal(REF, 'v0.5.0');
+  assert.equal(VERSION, '0.5.1');
+  assert.equal(REF, 'v0.5.1');
   assert.equal(REF.includes('main'), false);
 });
 
@@ -92,7 +100,87 @@ test('add approval-gate installs tokens and rewrites shared imports', () => {
   assert.equal(fs.existsSync(path.join(cwd, 'src/styles/depute.css')), true);
   assert.equal(fs.existsSync(path.join(cwd, 'src/styles/tokens.css')), true);
   assert.equal(fs.existsSync(path.join(cwd, 'src/types/ax-common.ts')), true);
+  assert.equal(fs.existsSync(path.join(cwd, 'src/types/ax-core.ts')), true);
+  const installedTypes = fs.readFileSync(
+    path.join(cwd, 'src/components/ApprovalGate/ApprovalGate.types.ts'),
+    'utf8',
+  );
+  assert.match(installedTypes, /from ['"]\.\.\/\.\.\/types\/ax-core['"]/);
+  assert.doesNotMatch(installedTypes, /from ['"][^'"]*types\/core['"]/);
+  const coreTypes = fs.readFileSync(path.join(cwd, 'src/types/ax-core.ts'), 'utf8');
+  assert.match(coreTypes, /export interface PresentedPayload/);
+  assert.match(coreTypes, /export interface HandoffContext/);
+  const installedReceipt = fs.readFileSync(path.join(cwd, 'src/utils/ax-receipt.ts'), 'utf8');
+  assert.match(installedReceipt, /export async function verify/);
+  assert.match(installedReceipt, /from ['"]\.\.\/types\/ax-core['"]/);
+  assert.match(installedReceipt, /from ['"]\.\/ax-channel['"]/);
+  assert.match(installedReceipt, /from ['"]\.\/ax-triggers['"]/);
+  assert.doesNotMatch(installedReceipt, /from ['"]\.\/presented['"]/);
+  assert.doesNotMatch(installedReceipt, /from ['"]\.\/channel['"]/);
+  assert.equal(fs.existsSync(path.join(cwd, 'src/utils/ax-channel.ts')), true);
+  assert.equal(fs.existsSync(path.join(cwd, 'src/utils/ax-receipt-download.ts')), true);
+  const installedSign = fs.readFileSync(path.join(cwd, 'src/utils/ax-receipt-sign.ts'), 'utf8');
+  assert.match(installedSign, /export function createEd25519AppSigner/);
+  assert.match(installedSign, /from ['"]\.\/ax-receipt['"]/);
+  const installedTriggers = fs.readFileSync(path.join(cwd, 'src/utils/ax-triggers.ts'), 'utf8');
+  assert.match(installedTriggers, /export function requiresApproval/);
+  assert.match(installedTriggers, /export function smallPaymentBurst/);
+  const installedAgreement = fs.readFileSync(path.join(cwd, 'src/utils/ax-agreement.ts'), 'utf8');
+  assert.match(installedAgreement, /export function agreementRate/);
+  assert.match(installedTriggers, /from ['"]\.\.\/types\/ax-core['"]/);
+  assert.doesNotMatch(installedTriggers, /from ['"]\.\/presented['"]/);
+  assert.doesNotMatch(installedSign, /from ['"]\.\/receipt['"]/);
+  assert.match(component, /from ['"]\.\.\/\.\.\/utils\/ax-receipt['"]/);
+  assert.match(component, /from ['"]\.\.\/\.\.\/utils\/ax-triggers['"]/);
+  assert.doesNotMatch(component, /from ['"][^'"]*utils\/triggers['"]/);
   assert.match(fs.readFileSync(path.join(cwd, 'src/index.css'), 'utf8'), /@import "\.\/styles\/depute\.css"/);
+});
+
+test('add binding-approval copies ax-core and does not import ApprovalGate', () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'depute-binding-'));
+  const result = runAdd(cwd, ['binding-approval', '--no-css']);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+
+  const component = fs.readFileSync(
+    path.join(cwd, 'src/components/BindingApproval/BindingApproval.tsx'),
+    'utf8',
+  );
+  const types = fs.readFileSync(
+    path.join(cwd, 'src/components/BindingApproval/BindingApproval.types.ts'),
+    'utf8',
+  );
+  assert.match(component, /from ['"]\.\.\/\.\.\/types\/ax-core['"]/);
+  assert.match(types, /from ['"]\.\.\/\.\.\/types\/ax-core['"]/);
+  assert.doesNotMatch(component, /from ['"][^'"]*ApprovalGate/);
+  assert.doesNotMatch(types, /ApprovalGate/);
+  assert.equal(fs.existsSync(path.join(cwd, 'src/types/ax-core.ts')), true);
+});
+
+test('component sources do not import another component', () => {
+  const componentsRoot = path.join(repoRoot, 'src/components');
+  const offenders = [];
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(abs);
+      else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) files.push(abs);
+    }
+  };
+  walk(componentsRoot);
+  for (const file of files) {
+    const owner = path.basename(path.dirname(file));
+    const text = fs.readFileSync(file, 'utf8');
+    for (const match of text.matchAll(/(?:from|import)\(?\s*(['"])(\.\.\/[^'"]+)\1/g)) {
+      const spec = match[2];
+      const parts = spec.split('/');
+      const target = parts[1];
+      if (target && target !== owner && /^[A-Z]/.test(target)) {
+        offenders.push(`${path.relative(repoRoot, file)} -> ${spec}`);
+      }
+    }
+  }
+  assert.deepEqual(offenders, []);
 });
 
 test('--dir installs shared files beside the chosen directory', () => {
@@ -106,8 +194,10 @@ test('--dir installs shared files beside the chosen directory', () => {
   assert.match(component, /from ['"][^'"]+ax-a11y['"]/);
 
   const typesPath = path.join(cwd, 'components/types/ax-common.ts');
+  const corePath = path.join(cwd, 'components/types/ax-core.ts');
   const a11yPath = path.join(cwd, 'components/utils/ax-a11y.tsx');
   assert.equal(fs.existsSync(typesPath), true);
+  assert.equal(fs.existsSync(corePath), true);
   assert.equal(fs.existsSync(a11yPath), true);
   assert.equal(fs.existsSync(path.join(cwd, 'src/types/ax-common.ts')), false);
 
@@ -261,8 +351,41 @@ test('init copies the skill and design tokens', () => {
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.equal(fs.existsSync(path.join(cwd, 'skills/depute/SKILL.md')), true);
   assert.equal(fs.existsSync(path.join(cwd, 'skills/depute/references/v0-components.md')), true);
+  assert.equal(fs.existsSync(path.join(cwd, 'skills/depute/references/lexicon.md')), true);
   const config = JSON.parse(fs.readFileSync(path.join(cwd, 'skills/depute/depute.skill.json'), 'utf8'));
   assert.equal(config.version, VERSION);
   assert.equal(fs.existsSync(path.join(cwd, 'src/styles/depute.css')), true);
+  assert.equal(fs.existsSync(path.join(cwd, 'src/types/ax-common.ts')), true);
+  assert.equal(fs.existsSync(path.join(cwd, 'src/types/ax-core.ts')), true);
   assert.match(fs.readFileSync(path.join(cwd, 'src/index.css'), 'utf8'), /@import "\.\/styles\/depute\.css"/);
+});
+
+test('add budget-meter rewrites the small-payment import', () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'depute-budget-'));
+  const result = runAdd(cwd, ['budget-meter', '--no-css']);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const component = fs.readFileSync(
+    path.join(cwd, 'src/components/BudgetMeter/BudgetMeter.tsx'),
+    'utf8',
+  );
+  const types = fs.readFileSync(
+    path.join(cwd, 'src/components/BudgetMeter/BudgetMeter.types.ts'),
+    'utf8',
+  );
+  assert.match(component, /from ['"]\.\.\/\.\.\/utils\/ax-triggers['"]/);
+  assert.match(types, /from ['"]\.\.\/\.\.\/utils\/ax-triggers['"]/);
+  assert.doesNotMatch(component, /from ['"][^'"]*utils\/triggers['"]/);
+  assert.doesNotMatch(types, /from ['"][^'"]*utils\/triggers['"]/);
+});
+
+test('add automation-bias-alert rewrites the agreement import', () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'depute-bias-'));
+  const result = runAdd(cwd, ['automation-bias-alert', '--no-css']);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const hook = fs.readFileSync(
+    path.join(cwd, 'src/components/AutomationBiasAlert/useAutomationBias.ts'),
+    'utf8',
+  );
+  assert.match(hook, /from ['"]\.\.\/\.\.\/utils\/ax-agreement['"]/);
+  assert.doesNotMatch(hook, /from ['"][^'"]*utils\/agreement['"]/);
 });

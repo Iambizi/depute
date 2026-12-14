@@ -37,6 +37,23 @@ describe('ToolTrace', () => {
       expect(screen.queryByRole('button', { name: /Details/i })).not.toBeInTheDocument();
     });
 
+    it('shows where a call came from and marks an untrusted source', () => {
+      render(
+        <ToolTrace
+          calls={[{
+            id: 'pay',
+            name: 'send_payment',
+            status: 'completed',
+            timestamp: new Date().toISOString(),
+            provenance: { source: 'forwarded email', url: 'https://example.com/invoice', trust: 'untrusted' },
+          }]}
+        />,
+      );
+      expect(screen.getByText('Untrusted')).toBeInTheDocument();
+      expect(screen.getByText('forwarded email')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'https://example.com/invoice' })).toBeInTheDocument();
+    });
+
     it('renders empty state', () => {
       render(<ToolTrace calls={[]} />);
       expect(screen.getByText('No tool calls yet')).toBeInTheDocument();
@@ -165,6 +182,36 @@ describe('ToolTrace', () => {
         const regions = screen.queryAllByRole('status');
         expect(regions[regions.length - 1]).toHaveTextContent('write_file failed: File not found');
       });
+    });
+  });
+
+  describe('stale automation', () => {
+    it('warns and fires when the last run is older than the expected interval', () => {
+      const onStale = vi.fn();
+      const lastRunAt = Date.parse('2026-10-21T00:00:00.000Z');
+      const { rerender } = render(
+        <ToolTrace
+          calls={[]}
+          expectedIntervalMs={60_000}
+          lastRunAt={lastRunAt}
+          nowMs={lastRunAt + 60_000}
+          onStale={onStale}
+        />,
+      );
+      expect(screen.queryByText(/No sweep since/)).not.toBeInTheDocument();
+      expect(onStale).not.toHaveBeenCalled();
+
+      rerender(
+        <ToolTrace
+          calls={[]}
+          expectedIntervalMs={60_000}
+          lastRunAt={lastRunAt}
+          nowMs={lastRunAt + 60_001}
+          onStale={onStale}
+        />,
+      );
+      expect(screen.getByText('No sweep since 2026-10-21T00:00:00.000Z.')).toBeInTheDocument();
+      expect(onStale).toHaveBeenCalledTimes(1);
     });
   });
 });

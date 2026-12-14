@@ -175,6 +175,76 @@ export const HRScreening: Story = {
   },
 };
 
+const burstNowMs = Date.parse('2026-10-28T16:00:00.000Z');
+
+export const SmallPaymentBurst: Story = {
+  name: 'Small payment burst',
+  args: {
+    label: 'Session Spend',
+    spent: 14,
+    limit: 100,
+    unit: 'currency',
+    formatValue: currencyFormat,
+    nowMs: burstNowMs,
+    transactions: [
+      { rail: 'usdc', identifier: '0xaaa', purpose: 'Pay invoice 104', amount: '1.00', atMs: burstNowMs - 60_000 },
+      { rail: 'usdc', identifier: '0xaaa', purpose: 'Pay invoice 104', amount: '2.00', atMs: burstNowMs - 50_000 },
+      { rail: 'ach', identifier: 'acct-1', purpose: 'Pay invoice 104', amount: '3.00', atMs: burstNowMs - 40_000 },
+      { rail: 'ach', identifier: 'acct-1', purpose: 'Pay invoice 104', amount: '1.50', atMs: burstNowMs - 30_000 },
+      { rail: 'sepa', identifier: 'iban-1', purpose: 'Pay invoice 104', amount: '4.00', atMs: burstNowMs - 20_000 },
+      { rail: 'sepa', identifier: 'iban-1', purpose: 'Pay invoice 104', amount: '0.75', atMs: burstNowMs - 10_000 },
+      { rail: 'sepa', identifier: 'iban-1', purpose: 'Pay invoice 104', amount: '1.25', atMs: burstNowMs - 5_000 },
+    ],
+  },
+};
+
+export const CapThatDoesNotCountSwaps: Story = {
+  name: 'Cap that does not count swaps',
+  parameters: {
+    docs: {
+      description: {
+        story: 'An illustration of a one-cent cap whose declared coverage counts transfers and leaves out swaps, bridges, and token approvals. It is not a finding about a particular wallet.',
+      },
+    },
+  },
+  args: {
+    label: 'One-cent cap',
+    spent: 0,
+    limit: 0.01,
+    unit: 'currency',
+    formatValue: (v) => `$${v.toFixed(2)}`,
+    limits: [
+      {
+        label: 'One-cent cap',
+        enforcement: 'server',
+        enforcedBy: 'the wallet',
+        coverage: {
+          counts: ['transfer'],
+          doesNotCount: ['swap', 'bridge', 'token-approval'],
+          scopeNote: 'The cap counts transfers.',
+          declaredBy: 'integrator',
+        },
+      },
+      { label: 'Session budget', enforcement: 'agent-instruction' },
+    ],
+  },
+};
+
+export const DeclaredEnforcement: Story = {
+  name: 'Declared enforcement',
+  args: {
+    label: 'Session Spend',
+    spent: 40,
+    limit: 100,
+    unit: 'currency',
+    formatValue: currencyFormat,
+    limits: [
+      { label: 'Chat budget', enforcement: 'agent-instruction' },
+      { label: 'Order cap', enforcement: 'server', enforcedBy: 'the exchange' },
+    ],
+  },
+};
+
 export const WithCallbacks: Story = {
   name: 'With Exceeded Callback',
   args: {

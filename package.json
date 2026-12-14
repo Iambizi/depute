@@ -1,6 +1,6 @@
 {
   "name": "ax-components-react",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "React component library for human-in-the-loop oversight in agentic applications. Approval gates, plan cards, tool traces, confidence meters, run controls, and more.",
   "homepage": "https://depute.dev",
   "keywords": [
@@ -53,6 +53,11 @@
     "lint": "eslint .",
     "checksums": "node scripts/generate-checksums.mjs",
     "checksums:check": "node scripts/verify-checksums.mjs",
+    "test:core": "vitest run --config vitest.core.config.ts",
+    "schema:core": "node scripts/generate-core-schema.mjs",
+    "schema:core:check": "node scripts/generate-core-schema.mjs --check",
+    "types:core": "node scripts/sync-presented-types.mjs",
+    "types:core:check": "node scripts/sync-presented-types.mjs --check",
     "styles:check": "node scripts/check-styles.mjs",
     "type-check": "tsc -p tsconfig.build.json --noEmit"
   },
@@ -62,18 +67,20 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
-    "@types/react": "^19.2.14",
+    "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "ajv": "^8.20.0",
     "eslint": "^10.12.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^28.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "storybook": "^10.6.2",
+    "ts-json-schema-generator": "^2.9.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.71.2",
     "vite": "^8.3.4",
-    "vitest": "^5.0.4",
-    "react": "^19.2.4",
-    "react-dom": "^19.3.1"
+    "vitest": "^5.0.4"
   }
 }

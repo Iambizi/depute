@@ -1,6 +1,36 @@
 /* CapabilityMatrix — CSS Module */
 /* v2 — Strict Compliance & Forensics */
 
+.grantBlock {padding-top: var(--ax-space-3);}
+
+.grantNote {margin: 0;
+  padding: 0 var(--ax-card-pad-x) var(--ax-space-2);
+  color: var(--ax-fg-muted);
+  font-size: var(--ax-text-sm);
+  line-height: var(--ax-leading-lg);}
+
+.grantActions {padding: 0 var(--ax-card-pad-x) var(--ax-space-2);}
+
+.grants {list-style: none;
+  margin: 0;
+  padding: 0 var(--ax-card-pad-x) var(--ax-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ax-space-2);}
+
+.grant {padding: var(--ax-space-3);
+  border-radius: var(--ax-radius-sm);
+  background: var(--ax-bg-subtle);
+  color: var(--ax-fg-default);
+  font-size: var(--ax-text-sm);
+  line-height: var(--ax-leading-lg);}
+
+.grant p {margin: 0;}
+
+.grantTitle {font-weight: var(--ax-weight-semibold);}
+
+.revoke {margin-top: var(--ax-space-2);}
+
 .capabilityMatrix {
   font-family: var(--ax-font-sans);
   border: 0;
@@ -97,7 +127,7 @@
   outline-offset: calc(var(--ax-space-0-5) * -1);
   border-radius: var(--ax-radius-xs);}
 
-.rowDenied {box-shadow: var(--ax-rail-danger);}
+.rowDenied {background: transparent;}
 
 /* ------------------------------------------------------------------ */
 /* Permission badge                                                    */

@@ -47,7 +47,9 @@ export function printHelp() {
 
     Copies the component source files directly into your project so
     you own the code — no black box, no lock-in. Shared types are
-    added once to src/types/ax-common.ts.
+    added once to src/types/ax-common.ts, src/types/ax-core.ts, and
+    src/utils/ax-receipt.ts, src/utils/ax-receipt-sign.ts,
+    src/utils/ax-triggers.ts, and src/utils/ax-channel.ts.
 
   ${c.dim(`Docs: ${DOCS_URL}`)}
 `);

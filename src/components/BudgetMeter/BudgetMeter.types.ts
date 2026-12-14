@@ -7,6 +7,11 @@
  * @see docs/internal/research/catalog-versions/CATALOG-v2.md (Primitive 6)
  */
 
+import type { DeclaredLimit, LimitCoverage } from '../../utils/receipt';
+import type { SmallPayment, SmallPaymentBurst } from '../../utils/triggers';
+
+export type { DeclaredLimit, LimitCoverage, SmallPayment, SmallPaymentBurst };
+
 /** Budget resource type — what is being metered */
 export type BudgetUnit = 'currency' | 'tokens' | 'api-calls' | 'compute' | 'custom';
 
@@ -53,8 +58,40 @@ export interface BudgetMeterProps {
   /** Called when budget crosses the critical threshold */
   onCriticalThreshold?: () => void;
 
+  /**
+   * Limits and who the integrator says enforces each one.
+   * Protected styling is used only when enforcement is `server`.
+   * The text says declared. This meter does not check enforcement.
+   * Each limit also says what it counts. Missing coverage says "Coverage not declared".
+   */
+  limits?: readonly DeclaredLimit[];
+
   /** Whether to show a compact inline variant (default: false) */
   compact?: boolean;
+
+  /**
+   * Auto-approved payments, in this meter's unit.
+   * Leave gated payments out. The list does not open a second gate.
+   */
+  transactions?: readonly SmallPayment[];
+
+  /** Unix milliseconds. The burst warning stays off until this is set. */
+  nowMs?: number;
+
+  /** Decimal string. Payments strictly under this count. Default "5". */
+  smallTxThreshold?: string;
+
+  /** A payment ages out when its age reaches this. Default ten minutes. */
+  windowMs?: number;
+
+  /** The warning row appears when the small-payment count is greater than this. Default 5. */
+  maxSmallTxCount?: number;
+
+  /**
+   * Fires once for a payee set. Fires again when that set changes,
+   * or after the payments age out and a new burst starts.
+   */
+  onSmallTxPattern?: (pattern: SmallPaymentBurst) => void;
 
   /** Additional CSS class */
   className?: string;

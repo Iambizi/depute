@@ -1,14 +1,34 @@
+# depute v0.5.1 Release Notes
+
+**October 26, 2026**
+
+Patch. No new components. Tag `v0.5.1` from `main`, then publish `ax-depute@0.5.1` from `packages/cli`. Until that tag exists, `npx ax-depute@latest` still installs 0.5.0.
+
+- `init` copies the lexicon reference with the rest of the skill.
+- Approval gate actions wrap instead of overflowing.
+- Capability matrix and state diff expose their cells to assistive technology.
+- Decision record and transaction receipt timestamps render in local time.
+- Orchestrator nodes are rows inside the one card.
+- Subagent cards and swarm inbox rows no longer use a status stripe. Tinted inbox text uses the status foreground color.
+- The unused repo file `src/types/ax-common.ts` is gone. `add` still writes the user's `src/types/ax-common.ts` from `src/types/common.ts`.
+- The docs lexicon and the docs site's Next.js 16.4.3 upgrade are on this tag. They do not change the files `add` copies, apart from the skill lexicon.
+- Docs code comments in light mode use `#5c6570`. The theme gray `#66707B` was 4.46:1 on the code background.
+
 # depute v0.5.0 Release Notes
 
-The component library now has a real dark mode and one visual system.
+**October 20, 2026**
+
+Published to npm as `ax-depute@0.5.0`. Tag `v0.5.0` is on `main`. Storybook on GitHub Pages and the docs site were redeployed the same day.
+
+The component library has a real dark mode and one visual system.
 
 - Base, semantic, and component tokens, with the 0.4 names kept as aliases for this minor version.
 - Cards set their own font and text color, so a dark host page no longer leaves gray text on a white card.
 - Shared buttons, badges, and focus rings. Emoji status marks are inline icons.
 - Storybook has light/dark and compact/comfortable controls. Mock data is seeded, so a story renders the same data on reload.
 - Status text and tint pairs are at least 4.5:1 in both themes.
-
-Publish `ax-depute@0.5.0` from `packages/cli` after the `v0.5.0` tag is on GitHub.
+- Gate status is a 6px dot on the eyebrow, not a colored side stripe. A resolved gate still ends in a text footer.
+- Docs sidebar badges stay colored by type: blue primitive, indigo view, zinc control, amber pattern.
 
 # depute v0.4.4 Release Notes
 

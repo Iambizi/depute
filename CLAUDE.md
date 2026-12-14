@@ -15,8 +15,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - v0.2.0 released (11 orchestration primitives) ✅
 - v0.3.0 released (7 compliance primitives) ✅
 - v0.4.0 released (Taxonomy + Async Handoff) ✅
-- Repo and CLI package are at 0.5.0. npm serves the last published tag until 0.5.0 is tagged and published.
-- Storybook deployed to GitHub Pages ✅
+- v0.5.0 released (visual system, dark mode, status on the label) ✅
+- v0.5.1 is the repo version (lexicon in `init`, orchestrator nodes are rows, unused `src/types/ax-common.ts` removed). Tag `v0.5.1` and npm publish follow once this commit is on `main`. Until then, `npx ax-depute@latest` installs `0.5.0`.
+- Storybook redeployed to GitHub Pages on October 20, 2026 ✅
 - Docs site deployed to Vercel (`apps/www`, Next.js + Fumadocs) ✅
 - AI Skill layer written (Claude + skills.sh) ✅
 - Audit Mode added to skill ✅
@@ -73,6 +74,8 @@ AX is the design discipline for interfaces where AI agents act on behalf of user
 | `Rollback Timeline`| Undo-tree with cascade awareness |
 | `Transaction Receipt`| Provenance receipt and audit. Displays a backend-supplied hash. |
 | `Binding Approval`| High-stakes intent gate. Displays a backend-supplied signature. |
+| `Decision Record` | Immutable visual receipt of a human approval decision |
+| `Session Overview` | Semantic rollup of a high-velocity agent session to prevent execution amnesia |
 
 ## Tech Stack
 
@@ -109,8 +112,7 @@ depute/
 ├── packages/cli/            # ax-depute CLI (npm package)
 ├── registry/                # registry.json (component manifest)
 ├── apps/www/                # Next.js + Fumadocs docs site
-├── skills/depute/           # Cross-agent skill (skills.sh)
-├── .claude/skills/depute/   # Claude-specific skill
+├── skills/depute/           # Cross-agent skill (skills.sh). No separate .claude/skills copy is in this repo.
 ├── examples/                # Prototype + production setups
 ├── docs/                    # Internal docs (gitignored)
 │   ├── internal/            # Session notes, strategy, research
@@ -122,19 +124,20 @@ depute/
 
 - **CLI:** `npx ax-depute@latest add <component>` — installs the sources for the CLI's own version tag (not `main`), checks them against `packages/cli/src/checksums.json`, and copies them into the user's project
 - **Registry:** `registry/registry.json` — manifest of all 27 components with file lists and metadata
-- **Shared Files:** `src/types/ax-common.ts`, `src/utils/ax-a11y.tsx`, and `src/styles/depute.css` are installed once beside the component directory. `add mock-data` copies the generators separately.
+- **Shared Files:** The CLI copies `src/types/common.ts` into the user's project as `src/types/ax-common.ts`, copies `packages/core/src/presented.ts` as `src/types/ax-core.ts`, copies `packages/core/src/receipt.ts` as `src/utils/ax-receipt.ts`, copies `packages/core/src/triggers.ts` as `src/utils/ax-triggers.ts`, copies `packages/core/src/agreement.ts` as `src/utils/ax-agreement.ts`, copies `src/utils/receiptSign.ts` as `src/utils/ax-receipt-sign.ts`, copies `src/utils/a11y.tsx` as `src/utils/ax-a11y.tsx`, and installs `src/styles/index.css` as `depute.css` once beside the component directory. `add mock-data` copies the generators separately.
 - **Config:** Repo and version pin live in `packages/cli/src/config.js`
 
 ## AI Skill Layer
 
-Two identical skill files teach AI agents how to use depute:
+The skill that teaches AI agents how to use depute lives in one place:
 - `skills/depute/SKILL.md` — cross-agent skill (skills.sh / Vercel standard)
+- `skills/depute/references/lexicon.md` — canonical term definitions
 
 It includes:
 - Component selection decision tree (v0 vs v1)
 - Install commands for the component set
 - Common composition patterns
-- **Audit Mode** — 8 heuristics for scanning codebases for missing oversight
+- **Audit Mode** — 12 heuristics (H1–H12) for scanning codebases for missing oversight. Definitions are in `references/lexicon.md`.
 
 ## Design Principles
 
@@ -190,6 +193,7 @@ cd apps/www && npm run build  # Production build (23 static pages)
 - CSS Modules preferred over Tailwind to avoid external dependencies
 - Components should never be tied to specific AI backends
 - Approvals should be scoped, bounded, and revocable — not binary yes/no (Stripe SPT pattern)
+- A new approval control ships with its rationale in the same change. The pattern is the requirement. A report is a dated illustration. An unconfirmed report is not a requirement. Update `apps/www/content/docs/approval-record.mdx`, the component page, and `skills/depute/references/design-rationale.md` together. The component page states the pattern and links to the approval record. It does not retell a headline as the reason.
 - `docs/` is gitignored — internal docs are local-only, not tracked in git
 - `RELEASES.md` is at repo root (tracked in git)
 - If GitHub username changes: edit `REPO` in `packages/cli/src/config.js` only
