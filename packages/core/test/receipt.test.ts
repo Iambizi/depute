@@ -649,3 +649,113 @@ describe('approvalDeadline', () => {
     expect(receipt.issuedAt).toBe('2026-11-09T12:00:00.000Z');
   });
 });
+
+describe('decidedBy', () => {
+  const shown = {
+    outcome: 'approved' as const,
+    decidedAt: '2026-12-14T08:00:00.000Z',
+    presentedAt: '2026-12-14T08:00:00.000Z',
+  };
+  const mandate = {
+    mandateReceiptHash: sha256('mandate'),
+    coveredBy: 'under max 100 USD, before Dec 1',
+    checkedAt: '2026-11-01T12:00:00.000Z',
+  };
+
+  function scheduled(rule = 'Monthly invoice routine') {
+    return buildReceipt({
+      id: 'routine-pay',
+      instruction: 'Pay Northwind Supplies 240.00 USD',
+      payload: { title: 'Pay Northwind Supplies' },
+      decision: { ...shown, decidedBy: { by: 'schedule' as const, rule } },
+    });
+  }
+
+  it('records a person only when the host sets by to human', async () => {
+    const receipt = buildReceipt({
+      id: 'person',
+      instruction: 'Pay vendor',
+      payload: { title: 'Pay vendor' },
+      decision: {
+        ...shown,
+        approver: { id: 'ada', method: 'click' },
+        decidedBy: { by: 'human' },
+      },
+    });
+    expect(receipt.decision.decidedBy?.by).toBe('human');
+    expect((await verify(receipt)).valid).toBe(true);
+  });
+
+  it('verifies an older receipt that does not record who decided', async () => {
+    const older = buildReceipt({
+      id: 'older',
+      instruction: 'Pay vendor',
+      payload: { title: 'Pay vendor' },
+      decision: shown,
+    });
+    expect(older.decision.decidedBy).toBeUndefined();
+    expect((await verify(older)).valid).toBe(true);
+    expect(canonicalize(older.decision).includes('decidedBy')).toBe(false);
+  });
+
+  it('fails verify when decidedBy is edited', async () => {
+    const receipt = scheduled();
+    expect((await verify(receipt)).valid).toBe(true);
+    const edited = {
+      ...receipt,
+      decision: { ...receipt.decision, decidedBy: { by: 'schedule' as const, rule: 'A different routine' } },
+    };
+    expect((await verify(edited)).receipt).toBe('mismatch');
+  });
+
+  it('rejects an unknown source, a blank rule, and a person on a non-human decision', () => {
+    expect(() => buildReceipt({
+      id: 'bad-by',
+      instruction: 'Pay vendor',
+      payload: { title: 'Pay vendor' },
+      decision: { ...shown, decidedBy: { by: 'oracle' as 'schedule' } },
+    })).toThrow(/known source/);
+    expect(() => scheduled('   ')).toThrow(/rule must be text/);
+    expect(() => buildReceipt({
+      id: 'no-rule',
+      instruction: 'Pay vendor',
+      payload: { title: 'Pay vendor' },
+      decision: { ...shown, decidedBy: { by: 'policy' } },
+    })).toThrow(/rule is required/);
+    expect(() => buildReceipt({
+      id: 'person',
+      instruction: 'Pay vendor',
+      payload: { title: 'Pay vendor' },
+      decision: {
+        ...shown,
+        approver: { id: 'ada', method: 'click' },
+        decidedBy: { by: 'schedule', rule: 'Monthly invoice routine' },
+      },
+    })).toThrow(/person deciding/);
+  });
+
+  it('requires authorizedBy for a standing grant and rejects a second link', () => {
+    expect(() => buildReceipt({
+      id: 'grant',
+      instruction: 'Pay vendor',
+      payload: { title: 'Pay vendor' },
+      decision: { ...shown, decidedBy: { by: 'standing-grant' } },
+    })).toThrow(/needs authorizedBy/);
+    expect(() => buildReceipt({
+      id: 'grant',
+      instruction: 'Pay vendor',
+      payload: { title: 'Pay vendor' },
+      decision: { ...shown, decidedBy: { by: 'standing-grant', ref: sha256('mandate') } },
+      authorizedBy: mandate,
+    })).toThrow(/not decidedBy.ref/);
+    const receipt = buildReceipt({
+      id: 'grant',
+      instruction: 'Pay vendor',
+      payload: { title: 'Pay vendor' },
+      decision: { ...shown, decidedBy: { by: 'standing-grant' } },
+      authorizedBy: mandate,
+    });
+    expect(receipt.decision.decidedBy?.by).toBe('standing-grant');
+    expect(receipt.authorizedBy?.mandateReceiptHash).toBe(mandate.mandateReceiptHash);
+  });
+});

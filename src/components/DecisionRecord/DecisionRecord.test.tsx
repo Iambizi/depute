@@ -96,6 +96,86 @@ describe('DecisionRecord', () => {
     expect(modifiedBadge.className).toMatch(/modified/);
   });
 
+  it('renders a scheduled payment as recorded, not as a person approving', () => {
+    const receipt = buildReceipt({
+      id: 'routine-pay',
+      instruction: 'Pay Northwind Supplies 240.00 USD',
+      payload: { title: 'Pay Northwind Supplies' },
+      decision: {
+        outcome: 'approved',
+        decidedAt: '2026-12-14T08:00:00.000Z',
+        presentedAt: '2026-12-14T08:00:00.000Z',
+        decidedBy: { by: 'schedule', rule: 'Monthly invoice routine' },
+      },
+    });
+    render(
+      <DecisionRecord
+        decision="approved"
+        approver={defaultProps.approver}
+        agentContext={{ intent: 'Pay Northwind Supplies 240.00 USD' }}
+        humanReasoning="I looked at this."
+        approvalReceipt={receipt}
+      />,
+    );
+    expect(screen.getByText('Ran without a prompt · allowed by a schedule (declared).')).toBeInTheDocument();
+    expect(screen.getByText(/Monthly invoice routine/)).toBeInTheDocument();
+    expect(screen.getByText('Recorded')).toBeInTheDocument();
+    expect(screen.queryByText('approved')).not.toBeInTheDocument();
+    expect(screen.queryByText('Approver')).not.toBeInTheDocument();
+    expect(screen.queryByText('Alice System')).not.toBeInTheDocument();
+    expect(screen.queryByText('I looked at this.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/shown/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('shows the standing-grant link and does not stamp a missing decidedBy as human', () => {
+    const mandate = {
+      mandateReceiptHash: 'sha256:' + 'ab'.repeat(32),
+      coveredBy: 'under max 100 USD, before Dec 1',
+      checkedAt: '2026-11-01T12:00:00.000Z',
+    };
+    const standing = buildReceipt({
+      id: 'grant',
+      instruction: 'Buy 40 USD of ETH',
+      payload: { title: 'Buy 40 USD of ETH' },
+      decision: {
+        outcome: 'approved',
+        decidedAt: '2026-12-14T08:00:00.000Z',
+        presentedAt: '2026-12-14T08:00:00.000Z',
+        decidedBy: { by: 'standing-grant' },
+      },
+      authorizedBy: mandate,
+    });
+    const { unmount } = render(
+      <DecisionRecord
+        decision="approved"
+        agentContext={{ intent: 'Buy 40 USD of ETH' }}
+        approvalReceipt={standing}
+      />,
+    );
+    expect(screen.getByText('Ran without a prompt · allowed by a standing grant (declared).')).toBeInTheDocument();
+    expect(screen.getByText('Ran under your standing approval from 2026-11-01.')).toBeInTheDocument();
+    expect(screen.getByText(/under max 100 USD, before Dec 1/)).toBeInTheDocument();
+    expect(screen.queryByText('Approver')).not.toBeInTheDocument();
+    expect(screen.queryByText(/approved by you/i)).not.toBeInTheDocument();
+    unmount();
+
+    const unrecorded = buildReceipt({
+      id: 'older',
+      instruction: 'Buy 40 USD of ETH',
+      payload: { title: 'Buy 40 USD of ETH' },
+      decision: {
+        outcome: 'approved',
+        decidedAt: '2026-12-14T08:00:00.000Z',
+        presentedAt: '2026-12-14T08:00:00.000Z',
+      },
+      authorizedBy: mandate,
+    });
+    render(<DecisionRecord {...defaultProps} approvalReceipt={unrecorded} />);
+    expect(screen.queryByText(/Ran without a prompt/)).not.toBeInTheDocument();
+    expect(screen.getByText('Ran under your standing approval from 2026-11-01.')).toBeInTheDocument();
+  });
+
   it('shows the approval receipt hash and reports a mismatch', async () => {
     const user = userEvent.setup();
     const receipt = buildReceipt({

@@ -80,10 +80,10 @@ export function AuditLog() {
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `decision` | `'approved' \| 'rejected' \| 'modified'` | — | The final human decision |
-| `approver` | `{ name: string, role?: string, timestamp: Date \| string }` | — | The human who made the decision |
+| `approver` | `{ name: string, role?: string, timestamp: Date \| string }` | — | The human who made the decision. Optional when the receipt's `decidedBy.by` is not `human`. The record hides this block in that case. |
 | `agentContext` | `{ intent: string, policyInvoked?: string }` | — | The agent intent and policy at the time |
 | `humanReasoning` | `string` | — | Optional human reasoning for the decision |
-| `approvalReceipt` | `ApprovalReceipt` | — | When `authorizedBy` is set, the record says the action ran under a standing approval. It does not say "approved by you". The criteria are declared. |
+| `approvalReceipt` | `ApprovalReceipt` | — | When `authorizedBy` is set, the record says the action ran under a standing approval. It does not say "approved by you". The criteria are declared. When `decision.decidedBy.by` is not `human`, the record says the action ran without a prompt and names the declared allowance. |
 
 The component intentionally requires strict object shapes to ensure the audit log is semantically complete for role-based access control (RBAC) environments.
 
@@ -102,7 +102,7 @@ This closes the "Execution Amnesia" loop by confirming to the user that their id
 
 A decision record is the human half of the [approval record](/docs/approval-record): who approved, the why they wrote, and the hash of the payload they were shown. The transaction receipt remains the machine half, the action that ran. When the receipt has `authorizedBy`, the record says it ran under the standing approval and shows the host's criteria. It does not say "approved by you" for that action. depute does not open the mandate receipt. The match is declared.
 
-An action can run without a person being asked at the time. The proposed record is optional `decision.decidedBy` on the action receipt, declared by the host. It is not on the receipt yet, and this component does not read it. When it lands, a `by` other than `human` shows a "Ran without a prompt" line and does not say the person was shown the payload. A standing grant keeps the `authorizedBy` block above. The pattern is on the [approval record](/docs/approval-record).
+An action can run without a person being asked at the time. Optional `decision.decidedBy` on the action receipt names what the host says allowed it. The host declares that. When `by` is not `human`, this record shows "Ran without a prompt" and does not show the Approver block or say the person was shown the payload. A standing grant keeps the `authorizedBy` block above. A missing `decidedBy` is not recorded, and it is not treated as a person. The pattern is on the [approval record](/docs/approval-record).
 
 **Why not just use `TransactionReceipt`?**
 A `TransactionReceipt` logs what the *machine* did (e.g., "Deployed smart contract `0x123` at block `8841`"). A `DecisionRecord` logs what the *human* did (e.g., "Alice approved the contract deployment because the Q/A tests passed"). 
