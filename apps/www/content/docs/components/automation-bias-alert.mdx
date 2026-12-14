@@ -179,6 +179,8 @@ The more a user feels "in control" of an AI system, the more likely they are to 
 **Why a mandatory pause?**
 `AutomationBiasAlert` detects when repeated approvals suggest a user has stopped actually reviewing — and introduces a pause to break the pattern. The discomfort is the point. Agreeing with the agent on almost every decision is a different signal from approving quickly. That pattern is in [Approval record](/docs/approval-record). Blind mode stays off until the host sets it on the gate.
 
+An action that ran with no click is not a review. Do not pass it to `recordAction`. The hook does not read receipts, and this page does not change it. The proposed field for what allowed that action is on the [approval record](/docs/approval-record).
+
 - **Non-blocking**: It doesn't prevent the user from approving, but it breaks the physical rhythm of repetitive clicking.
 - **Contextual**: It only appears when behavioral patterns suggest the human is no longer actually reviewing the data.
 - **Safety-Critical**: Essential for agents performing financial transactions, medical evaluations, or high-consequence code deployments.
