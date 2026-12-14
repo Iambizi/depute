@@ -5,6 +5,77 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ApprovalGate } from './ApprovalGate';
 
 describe('ApprovalGate', () => {
+  describe('money checklist', () => {
+    const paymentPayload = {
+      title: 'Pay a new vendor',
+      payee: { rail: 'ach', identifier: '021000021:9981', displayName: 'Northwind Supplies' },
+      amount: { value: '240.00', currency: 'USD' },
+    };
+
+    it('stays off unless the host opts in', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(<ApprovalGate title="Pay a new vendor" presentedPayload={paymentPayload} />);
+      expect(screen.getByText('Northwind Supplies')).toBeInTheDocument();
+      expect(screen.getByText('240.00 USD')).toBeInTheDocument();
+      expect(screen.queryByText('Not shown')).not.toBeInTheDocument();
+      expect(screen.queryByText('Asset')).not.toBeInTheDocument();
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    });
+
+    it('shows each missing row and warns in development', async () => {
+      const user = userEvent.setup();
+      const onApprove = vi.fn();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <ApprovalGate
+          title="Pay a new vendor"
+          moneyChecklist
+          presentedPayload={paymentPayload}
+          onApprove={onApprove}
+        />,
+      );
+      expect(screen.getByText('Northwind Supplies')).toBeInTheDocument();
+      expect(screen.getByText('240.00 USD')).toBeInTheDocument();
+      expect(screen.getAllByText('Not shown')).toHaveLength(5);
+      expect(screen.queryByText(/settlement destination/i)).not.toBeInTheDocument();
+      for (const label of ['Asset', 'Chain', 'Source account', 'Recurring terms', 'What an out-of-band code approves']) {
+        expect(warn).toHaveBeenCalledWith(`ApprovalGate money checklist: ${label} is not shown.`);
+      }
+      await user.click(screen.getByRole('button', { name: 'Approve' }));
+      expect(onApprove).toHaveBeenCalledTimes(1);
+      warn.mockRestore();
+    });
+
+    it('shows declared line items when every row is present', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <ApprovalGate
+          title="Pay a new vendor"
+          moneyChecklist
+          presentedPayload={{
+            ...paymentPayload,
+            lineItems: [
+              { label: 'Asset', value: 'USDC' },
+              { label: 'Chain', value: 'Base' },
+              { label: 'Source account', value: 'Agent wallet' },
+              { label: 'Recurring terms', value: 'Once' },
+              { label: 'What an out-of-band code approves', value: 'This merchant and 240.00 USD' },
+            ],
+          }}
+        />,
+      );
+      expect(screen.getByText('USDC')).toBeInTheDocument();
+      expect(screen.getByText('Base')).toBeInTheDocument();
+      expect(screen.getByText('Agent wallet')).toBeInTheDocument();
+      expect(screen.getByText('Once')).toBeInTheDocument();
+      expect(screen.getByText('This merchant and 240.00 USD')).toBeInTheDocument();
+      expect(screen.queryByText('Not shown')).not.toBeInTheDocument();
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    });
+  });
+
   describe('rendering', () => {
     it('renders with required props', () => {
       render(<ApprovalGate title="Approve Transaction" />);

@@ -355,6 +355,29 @@ export const BlindRecommendation: Story = {
   },
 };
 
+export const MoneyChecklist: Story = {
+  name: 'Money checklist',
+  args: {
+    ...storyApproval({
+      mode: 'staged',
+      status: 'pending',
+      title: 'Pay a new vendor',
+      description: 'Invoice 1042 for office supplies.',
+    }),
+    moneyChecklist: true,
+    presentedPayload: {
+      title: 'Pay a new vendor',
+      payee: { rail: 'ach', identifier: '021000021:9981', displayName: 'Northwind Supplies' },
+      amount: { value: '240.00', currency: 'USD' },
+      lineItems: [
+        { label: 'Asset', value: 'USD' },
+        { label: 'Source account', value: 'Operating account' },
+        { label: 'Recurring terms', value: 'Once' },
+      ],
+    },
+  },
+};
+
 export const PaymentReview: Story = {
   name: 'Payment review',
   args: {
