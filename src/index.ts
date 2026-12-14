@@ -59,6 +59,8 @@ export type {
   MandateCriteria,
   MandateRecord,
   AuthorizedBy,
+  DecidedBy,
+  DecidedBySource,
   OversightAgency,
   OversightConsequence,
   OversightLevel,

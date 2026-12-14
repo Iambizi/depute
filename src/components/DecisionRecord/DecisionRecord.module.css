@@ -55,6 +55,15 @@
   font-weight: var(--ax-weight-medium);
   padding: 0 var(--ax-badge-pad-x);}
 
+.badge.recorded {background: var(--ax-status-neutral-bg);
+  color: var(--ax-status-neutral-fg);
+  border-color: var(--ax-status-neutral-border);
+  height: var(--ax-badge-h);
+  border-radius: var(--ax-badge-radius);
+  font-size: var(--ax-badge-text);
+  font-weight: var(--ax-weight-medium);
+  padding: 0 var(--ax-badge-pad-x);}
+
 .badge.modified {background: var(--ax-status-warning-bg);
   color: var(--ax-status-warning-fg);
   border-color: var(--ax-status-warning-border);

@@ -541,13 +541,73 @@ export interface ReceiptApprover {
   method: ReceiptMethod;
 }
 
+export type DecidedBySource = 'human' | 'standing-grant' | 'automated-review' | 'schedule' | 'policy';
+
+/**
+ * What the host says allowed an action. Declared. depute does not check it.
+ * A missing field means the source was not recorded.
+ */
+export interface DecidedBy {
+  by: DecidedBySource;
+  /** Host label. Not a mandate hash. Forbidden when `by` is `standing-grant`. */
+  ref?: string;
+  /** Which rule the host says allowed the action. */
+  rule?: string;
+}
+
+const DECIDED_BY_SOURCES = new Set<DecidedBySource>([
+  'human',
+  'standing-grant',
+  'automated-review',
+  'schedule',
+  'policy',
+]);
+
+const DECIDED_BY_RULE_REQUIRED = new Set<DecidedBySource>([
+  'automated-review',
+  'schedule',
+  'policy',
+]);
+
+export function assertDecidedBy(decision: ReceiptDecision, authorizedBy?: AuthorizedBy): void {
+  const value = decision.decidedBy;
+  if (!value) return;
+  if (!DECIDED_BY_SOURCES.has(value.by)) {
+    throw new Error('decidedBy.by is not a known source.');
+  }
+  if (value.ref !== undefined && (typeof value.ref !== 'string' || value.ref.trim() === '')) {
+    throw new Error('decidedBy.ref must be text.');
+  }
+  if (value.rule !== undefined && (typeof value.rule !== 'string' || value.rule.trim() === '')) {
+    throw new Error('decidedBy.rule must be text.');
+  }
+  if (value.by === 'standing-grant') {
+    if (value.ref !== undefined) {
+      throw new Error('standing-grant uses authorizedBy, not decidedBy.ref.');
+    }
+    if (!authorizedBy) throw new Error('standing-grant needs authorizedBy.');
+  }
+  if (DECIDED_BY_RULE_REQUIRED.has(value.by) && (typeof value.rule !== 'string' || value.rule.trim() === '')) {
+    throw new Error('decidedBy.rule is required for this source.');
+  }
+  if (value.by !== 'human' && (decision.approver !== undefined || decision.humanChoice !== undefined || decision.agreed !== undefined)) {
+    throw new Error('A non-human decidedBy cannot record a person deciding.');
+  }
+}
+
 export interface ReceiptDecision {
   outcome: ReceiptOutcome;
   approver?: ReceiptApprover;
   /** ISO-8601 time. */
   decidedAt: string;
-  /** ISO-8601 time the payload was first shown. */
+  /**
+   * ISO-8601. When `decidedBy` is missing or `by` is `human`, this is when the
+   * payload was first shown. When `by` is not `human`, this is when the payload
+   * was composed.
+   */
   presentedAt: string;
+  /** What the host says allowed the action. Omitted means not recorded. */
+  decidedBy?: DecidedBy;
   reviewDurationMs?: number;
   justification?: string;
   acknowledgedTermIds?: string[];
@@ -683,6 +743,8 @@ export interface DecisionReceiptInput {
   acknowledgedTermIds?: string[];
   /** When set on an approve or reject, the receipt records whether the person followed it. */
   agentRecommendation?: ReceiptChoice;
+  /** What the host says allowed the action. Omitted means not recorded. */
+  decidedBy?: DecidedBy;
   triggers?: string[];
   provenance?: PresentedProvenance;
   highStakes?: boolean;
@@ -919,6 +981,7 @@ export function buildReceipt(draft: ReceiptDraft): ApprovalReceipt {
     throw new Error('A mandate receipt needs a mandate.');
   }
   if (draft.authorizedBy) assertAuthorizedBy(draft.authorizedBy);
+  assertDecidedBy(draft.decision, draft.authorizedBy);
   if (draft.oversight) assertOversightProfile(draft.oversight);
   if (draft.counterpartyPolicy) assertCounterpartyPolicy(draft.counterpartyPolicy);
   const payloadHash = sha256(canonicalize(draft.payload));
@@ -1102,6 +1165,7 @@ export function buildDecisionReceipt(input: DecisionReceiptInput): ApprovalRecei
     reviewDurationMs,
     justification: input.justification ?? payload.justification,
     acknowledgedTermIds: input.acknowledgedTermIds,
+    decidedBy: input.decidedBy,
   };
   if (input.approver && input.outcome !== 'expired') {
     decision.approver = { ...input.approver, method };

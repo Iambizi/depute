@@ -310,7 +310,11 @@
         },
         "presentedAt": {
           "type": "string",
-          "description": "ISO-8601 time the payload was first shown."
+          "description": "ISO-8601. When `decidedBy` is missing or `by` is `human`, this is when the payload was first shown. When `by` is not `human`, this is when the payload was composed."
+        },
+        "decidedBy": {
+          "$ref": "#/definitions/DecidedBy",
+          "description": "What the host says allowed the action. Omitted means not recorded."
         },
         "reviewDurationMs": {
           "type": "number"
@@ -379,6 +383,37 @@
         "passkey",
         "handoff",
         "chat"
+      ]
+    },
+    "DecidedBy": {
+      "type": "object",
+      "properties": {
+        "by": {
+          "$ref": "#/definitions/DecidedBySource"
+        },
+        "ref": {
+          "type": "string",
+          "description": "Host label. Not a mandate hash. Forbidden when `by` is `standing-grant`."
+        },
+        "rule": {
+          "type": "string",
+          "description": "Which rule the host says allowed the action."
+        }
+      },
+      "required": [
+        "by"
+      ],
+      "additionalProperties": false,
+      "description": "What the host says allowed an action. Declared. depute does not check it. A missing field means the source was not recorded."
+    },
+    "DecidedBySource": {
+      "type": "string",
+      "enum": [
+        "human",
+        "standing-grant",
+        "automated-review",
+        "schedule",
+        "policy"
       ]
     },
     "ReceiptChoice": {

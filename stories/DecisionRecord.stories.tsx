@@ -79,6 +79,31 @@ export const MinimalContext: Story = {
   },
 };
 
+export const ScheduledWhileAway: Story = {
+  name: 'Scheduled while away',
+  args: {
+    decision: 'approved',
+    agentContext: {
+      intent: 'Pay Northwind Supplies 240.00 USD',
+    },
+    approvalReceipt: buildReceipt({
+      id: 'routine-pay',
+      instruction: 'Pay Northwind Supplies 240.00 USD',
+      payload: {
+        title: 'Pay Northwind Supplies',
+        payee: { rail: 'ach', identifier: '021000021:9981', displayName: 'Northwind Supplies' },
+        amount: { value: '240.00', currency: 'USD' },
+      },
+      decision: {
+        outcome: 'approved',
+        decidedAt: '2026-12-14T08:00:00.000Z',
+        presentedAt: '2026-12-14T08:00:00.000Z',
+        decidedBy: { by: 'schedule', rule: 'Monthly invoice routine' },
+      },
+    }),
+  },
+};
+
 export const StandingApproval: Story = {
   name: 'Standing approval',
   args: {
