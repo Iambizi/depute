@@ -5,11 +5,9 @@ description: Proposed record of what the host says allowed an action when no per
 
 An action can run without a person being asked at the time. The record names what the host says allowed it. The host declares that. depute does not check it.
 
-This shape is under review. `decidedBy` is not on the receipt. Decision Record does not read it. Nothing below is a field a host can set today.
+The field is optional `decision.decidedBy` on the action receipt. The hash covers it because the hash covers `decision`. [Decision Record](/docs/components/decision-record) reads it. The pattern is on the [approval record](/docs/approval-record).
 
-The pattern is on the [approval record](/docs/approval-record).
-
-## Proposed field
+## The field
 
 Optional `decision.decidedBy` on the action receipt:
 
@@ -41,9 +39,7 @@ The field sits on `decision`. Once it lands, the hash covers it, because the has
 
 `kind` stays unset. `stop`, `revoke`, and `mandate` are events that are not this action. An unprompted action is still an action receipt.
 
-## Lines Decision Record will show
-
-These lines render only after the field lands.
+## Lines Decision Record shows
 
 | `by` | What the record says |
 | --- | --- |
