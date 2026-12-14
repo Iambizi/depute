@@ -1,0 +1,72 @@
+---
+title: Actions that ran without a prompt
+description: Proposed record of what the host says allowed an action when no person was asked.
+---
+
+An action can run without a person being asked at the time. The record names what the host says allowed it. The host declares that. depute does not check it.
+
+This shape is under review. `decidedBy` is not on the receipt. Decision Record does not read it. Nothing below is a field a host can set today.
+
+The pattern is on the [approval record](/docs/approval-record).
+
+## Proposed field
+
+Optional `decision.decidedBy` on the action receipt:
+
+| Field | Values | Rule |
+| --- | --- | --- |
+| `by` | `human`, `standing-grant`, `automated-review`, `schedule`, `policy` | Required when `decidedBy` is set. Any other value fails. |
+| `ref` | string | Optional. A blank string fails. Forbidden when `by` is `standing-grant`. This is not a mandate hash. |
+| `rule` | string | Optional for `human`, and for `standing-grant`, where the criteria stay on `authorizedBy.coveredBy`. Required and non-blank for `automated-review`, `schedule`, and `policy`. A blank string fails whenever `rule` is set. |
+
+A receipt says a person decided only when the host sets `by` to `human`. depute does not check that person.
+
+## When the field is missing
+
+A missing `decidedBy` means the decision was not recorded. It does not mean a person decided.
+
+A receipt that already has `authorizedBy` and no `decidedBy` keeps the standing-approval line: "Ran under your standing approval from" the check date. It does not gain a human stamp.
+
+Older receipts omit the field, so they still verify. The canonical hash drops an undefined field.
+
+## Receipt rules
+
+`standing-grant` requires `authorizedBy`. The mandate link is that block: `mandateReceiptHash`, `coveredBy`, optional `quote`, and `checkedAt`. There is no second link.
+
+When `by` is not `human`, the receipt rejects `decision.approver`, `decision.humanChoice`, and `decision.agreed`. Those fields are a person's decision.
+
+`presentedAt` stays required. When `by` is not `human`, it is the time the payload was composed. [Decision Record](/docs/components/decision-record) does not say the person was shown the payload. Making `presentedAt` optional, or renaming it, is a candidate for the observed-inputs review. It is not part of this field.
+
+The field sits on `decision`. Once it lands, the hash covers it, because the hash already covers `decision`. Editing `decidedBy` fails `verify`.
+
+`kind` stays unset. `stop`, `revoke`, and `mandate` are events that are not this action. An unprompted action is still an action receipt.
+
+## Lines Decision Record will show
+
+These lines render only after the field lands.
+
+| `by` | What the record says |
+| --- | --- |
+| `human` | The Approver block it shows today. |
+| `standing-grant` | "Ran without a prompt · allowed by a standing grant (declared)." Then the existing standing-approval block: "Ran under your standing approval from" the check date, `coveredBy`, and "Declared by the host." |
+| `automated-review` | "Ran without a prompt · allowed by automated review (declared)." Then `rule`. |
+| `schedule` | "Ran without a prompt · allowed by a schedule (declared)." Then `rule`. |
+| `policy` | "Ran without a prompt · allowed by policy (declared)." Then `rule`. |
+
+When `by` is not `human`, there is no Approver block, and the badge does not read as a person approving. `approver` on Decision Record becomes optional in that case, so the record does not invent a person.
+
+## Automation bias
+
+`recordAction` records a click. Do not call it when `by` is not `human`. There was no click to measure. `useAutomationBias` does not read the receipt. This note does not change the hook.
+
+## A later refusal
+
+A refusal can use this same field and set `outcome` to `denied`. `ReceiptOutcome` already includes `denied`. A refusal does not need a new receipt kind. Recording refusals is a later change. This note does not add it.
+
+## What the record will not claim
+
+The host declared what allowed the action. depute does not check the reviewer, the schedule, the policy, or the mandate. A matching hash shows the declared block was not swapped later. It does not show the declaration was true.
+
+## Illustrations
+
+An automated review that can send mail without asking, reviewed 8 December 2026, and a routine that runs while the person is away and does not always ask first, reviewed 10 December 2026, are illustrations. The story this control will ship with is a scheduled routine paying while the person is away. A transfer that ran under a session approved earlier, reviewed 5–6 December 2026, is an illustration of the standing-grant link `authorizedBy` already stores. None of these reports is the requirement.
