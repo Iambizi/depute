@@ -28,8 +28,56 @@ import {
 import { DEFAULT_APPROVAL_EXPIRY_MS, actorWarning, bindingStatusText, buildDecisionReceipt, buildMandateReceipt, buildSignedDecisionReceipt, counterpartyBannerCopy, requirementsNeedCheck, type AutonomyMode } from '../../utils/receipt';
 import type { ReceiptMethod, ReceiptOutcome } from '../../utils/receipt';
 import { changeKindLabel, justificationLength, requiredJustificationLength } from '../../utils/triggers';
+import type { PresentedPayload } from '../../types/core';
 import type { ApprovalGateProps, HandoffContext, StagedStep } from './ApprovalGate.types';
 import styles from './ApprovalGate.module.css';
+
+/** Set by the bundler. Declared here so the component build does not depend on Node types. */
+declare const process: { env: { NODE_ENV?: string } };
+
+const NOT_SHOWN = 'Not shown';
+
+const MONEY_LINE_LABELS = [
+  'Asset',
+  'Chain',
+  'Source account',
+  'Recurring terms',
+  'What an out-of-band code approves',
+] as const;
+
+interface MoneyRow {
+  label: string;
+  value: string | null;
+  meta?: string;
+}
+
+function lineItemValue(payload: PresentedPayload | undefined, label: string): string | null {
+  const value = payload?.lineItems?.find((item) => item.label === label)?.value;
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  return value;
+}
+
+function moneyChecklistRows(payload: PresentedPayload | undefined): MoneyRow[] {
+  const payee = payload?.payee;
+  const amount = payload?.amount;
+  const rows: MoneyRow[] = [
+    {
+      label: 'Payee',
+      value: payee ? (payee.displayName ?? payee.identifier) : null,
+      meta: payee
+        ? (payee.displayName ? `${payee.rail} · ${payee.identifier}` : payee.rail)
+        : undefined,
+    },
+    {
+      label: 'Amount',
+      value: amount ? `${amount.value} ${amount.currency}` : null,
+    },
+  ];
+  for (const label of MONEY_LINE_LABELS) {
+    rows.push({ label, value: lineItemValue(payload, label) });
+  }
+  return rows;
+}
 
 // ---------------------------------------------------------------------------
 // Status helpers
@@ -213,6 +261,7 @@ export function ApprovalGate({
   receiptId,
   instruction,
   presentedPayload,
+  moneyChecklist = false,
   provenance,
   approver,
   presentedAt,
@@ -300,6 +349,14 @@ export function ApprovalGate({
   const paymentPaintedAtRef = useRef<number | null>(null);
   const [reviewClock, setReviewClock] = useState<number | null>(null);
   const paymentFields = presentedPayload?.payee != null && presentedPayload.amount != null;
+  const moneyRows = moneyChecklist ? moneyChecklistRows(presentedPayload) : [];
+  const missingMoneyLabels = moneyRows.filter((row) => row.value == null).map((row) => row.label).join('\n');
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production' || missingMoneyLabels === '') return;
+    for (const label of missingMoneyLabels.split('\n')) {
+      console.warn(`ApprovalGate money checklist: ${label} is not shown.`);
+    }
+  }, [missingMoneyLabels]);
   if (paymentFields) {
     if (paymentPaintedAtRef.current == null) {
       paymentPaintedAtRef.current = now ?? Date.now();
@@ -826,7 +883,17 @@ export function ApprovalGate({
           </div>
         )}
 
-        {(presentedPayload?.payee || presentedPayload?.amount) && (
+        {moneyChecklist ? (
+          <div className={styles.payment}>
+            {moneyRows.map((row) => (
+              <div key={row.label}>
+                <div className={styles.scopeTitle}>{row.label}</div>
+                <p className={styles.paymentValue}>{row.value ?? NOT_SHOWN}</p>
+                {row.meta && <p className={styles.paymentMeta}>{row.meta}</p>}
+              </div>
+            ))}
+          </div>
+        ) : (presentedPayload?.payee || presentedPayload?.amount) && (
           <div className={styles.payment}>
             {presentedPayload.payee && (
               <div>
