@@ -10,7 +10,10 @@
  */
 
 import { useState, useMemo, useCallback, type ReactNode } from 'react';
-import { IconCheck, IconCircle, IconCopy, IconUndo, IconX } from '../../utils/icons';
+import { receiptCheckLabel, verify } from '../../utils/receipt';
+import { createReceiptVerifier } from '../../utils/receiptSign';
+import { downloadApprovalReceipt } from '../../utils/receiptDownload';
+import { IconArrowRight, IconCheck, IconCircle, IconCopy, IconUndo, IconX } from '../../utils/icons';
 import { VisuallyHidden } from '../../utils/a11y';
 import type {
   TransactionReceiptProps,
@@ -28,7 +31,6 @@ function formatStamp(value: string): string {
   return new Intl.DateTimeFormat('en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
-    timeZone: 'UTC',
   }).format(date);
 }
 
@@ -70,9 +72,12 @@ export function TransactionReceipt({
   copyableHash = true,
   onCopyHash,
   onViewAuditTrail,
+  approvalReceipt,
+  followUps,
   className,
 }: TransactionReceiptProps) {
   const [copied, setCopied] = useState(false);
+  const [hashCheck, setHashCheck] = useState<string | null>(null);
 
   const handleCopy = useCallback(async () => {
     if (hash) {
@@ -122,7 +127,9 @@ export function TransactionReceipt({
         {/* Timestamp */}
         <div className={styles.lineItem} role="listitem">
           <span className={styles.lineLabel}>Timestamp</span>
-          <span className={styles.lineValue}>{formatStamp(timestamp)}</span>
+          <span className={styles.lineValue} suppressHydrationWarning>
+            {formatStamp(timestamp)}
+          </span>
         </div>
 
         {/* Agent ID */}
@@ -146,8 +153,19 @@ export function TransactionReceipt({
         ))}
       </div>
 
+      {followUps && followUps.length > 0 && (
+        <ol className={styles.lineItems} aria-label="Later payment states">
+          {followUps.map((item) => (
+            <li key={`${item.state}:${item.at}`} className={styles.lineItem}>
+              <span className={styles.lineLabel}>{item.state === 'held' ? 'Held' : item.state === 'voided' ? 'Voided' : item.state === 'refunded' ? 'Refunded' : 'Unknown'}</span>
+              <span className={styles.lineValue}>{formatStamp(item.at)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+
       {/* Footer: hash + actions */}
-      {(hash || signature || onViewAuditTrail || onVerify) && (
+      {(hash || signature || onViewAuditTrail || onVerify || approvalReceipt) && (
         <div className={styles.footer}>
           {signature && (
             <div className={`${styles.hashRow} ax-hash-reveal`}>
@@ -175,6 +193,35 @@ export function TransactionReceipt({
               )}
             </div>
           )}
+          {approvalReceipt && (
+            <div className={styles.hashRow}>
+              <span className={styles.hashLabel}>Receipt hash</span>
+              <code className={`${styles.hashValue} ${styles.hashFull}`}>{approvalReceipt.receiptHash}</code>
+            </div>
+          )}
+          {approvalReceipt && (
+            <div className={styles.proofActions}>
+              <button
+                type="button"
+                className={styles.auditBtn}
+                onClick={() => downloadApprovalReceipt(approvalReceipt)}
+              >
+                Export JSON
+              </button>
+              <button
+                type="button"
+                className={styles.auditBtn}
+                onClick={() => {
+                  void verify(approvalReceipt, createReceiptVerifier()).then((result) => {
+                    setHashCheck(receiptCheckLabel(result));
+                  });
+                }}
+              >
+                Verify hash
+              </button>
+              {hashCheck && <span role="status">{hashCheck}</span>}
+            </div>
+          )}
           {onVerify && (
             <button
               type="button"
@@ -191,7 +238,7 @@ export function TransactionReceipt({
               onClick={onViewAuditTrail}
               aria-label="View full audit trail"
             >
-              View Audit Trail →
+              View audit trail <IconArrowRight />
             </button>
           )}
         </div>

@@ -22,6 +22,9 @@ jobs:
       - run: npm run checksums:check
       - run: npm run styles:check
       - run: node --test packages/cli/test/install.test.mjs
+      - run: npm run schema:core:check
+      - run: npm run types:core:check
+      - run: npm run test:core
 
   react-18:
     name: Tests on React 18
@@ -65,3 +68,14 @@ jobs:
           cache-dependency-path: apps/www/package-lock.json
       - run: npm ci
       - run: npm run build
+
+  impeccable:
+    name: Impeccable detector
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes impeccable@4.7.0 detect src apps/www/src

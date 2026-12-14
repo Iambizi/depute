@@ -1,0 +1,97 @@
+---
+title: Approval record
+description: Why a payment approval keeps a portable record of what was shown, and which events that record is answering.
+---
+
+When an agent pays someone or takes an irreversible action, the question that shows up later is specific. What was the person shown? What did they approve? Was that the action that ran?
+
+Several institutions now treat the person as the actor of record for an agent the person did not drive step by step. A log that exists only inside the vendor's system answers that question for the vendor. The person needs a copy of the same facts: the payload that was on screen, the decision, and a hash a third party can check.
+
+That is the approval record. The controls on this page exist to make that record portable. [Approval Gate](/docs/components/approval-gate), [Binding Approval](/docs/components/binding-approval), [Transaction Receipt](/docs/components/transaction-receipt), and [Decision Record](/docs/components/decision-record) are the surfaces. The host stores the JSON. This library does not keep a receipt log, and it does not decide who is legally liable.
+
+## How examples are used
+
+The specification is the pattern in the table below. Public reporting from 26–28 October 2026 was the review that made the pattern concrete: consumer-bank terms for agents, payment flows that change the payee or the purpose, instructions that arrive from outside the person's session, and supervision notes on agent payments.
+
+Each of those is an illustration. The review date stays on the illustration. A later correction to one report leaves the control in place, because the control answers the pattern. A report that was still unconfirmed at review time is not a requirement. The product does not grow a control to match a single headline.
+
+Every later control does this in the same change as the code:
+
+1. Name the durable pattern on this page. A planned row becomes the shipped control, or a new row is added.
+2. On the component page, state that pattern in a few sentences and link here.
+3. Date any report you cite, and call it an illustration. An unconfirmed report is not a requirement.
+4. Add the same rule to the agent skill's design rationale, so the next composition follows the pattern.
+
+## The pattern and the control
+
+| Pattern | What the October 2026 review illustrated | Control |
+| --- | --- | --- |
+| The person is left as the actor for an agent action | Consumer-bank terms for agents, and vendor flows that record the customer's approval as the authorization | An `ApprovalReceipt` of the payload that was shown and the decision that was recorded. The host keeps the JSON. |
+| A prior yes is reused for a different counterparty or purpose | Payment flows where the payee or the stated purpose changed after an earlier grant | `requiresApproval`. Identity is rail plus identifier. The display name is not the key. |
+| The instruction did not come from the person | A payment whose provenance is untrusted, including when the payee was already allowed, reviewed 26–28 October 2026 | The gate opens again, and the decision is high-stakes. The gate and each tool-trace step show the source, an optional url, and the trust. An untrusted source shows a warning and forces staged mode. A ledger entry can carry that trust on the provenance it already has. The receipt stores the gate's provenance. |
+| A flagged payment can be cleared with one click | Approvals of payments the policy had already decided were worth a gate | A why of 100 characters before Approve. Reject stays immediate. Other gates stay one click. |
+| A check that looks at one payment misses a run of small ones | Repeated payments under a per-payment threshold, reviewed 26–28 October 2026 | One warning on the budget meter when more than five auto-approved payments under 5 are not all the same payee and purpose, inside ten minutes. A second gate stays closed. |
+| The person agrees with the agent almost every time | A run of decisions that follow the recommendation, reviewed 26–28 October 2026 | Log the recommendation, the person's choice, and whether they agreed. Alert when agreement is over 80% across at least 5 decisions. Blind mode is opt-in and hides the recommendation until the person chooses. The streak, speed, and approval-rate checks stay. |
+| A fast biometric skips the payee and the amount | A confirm step that can be cleared before those fields have been read, reviewed 26–28 October 2026 | Staged payment mode shows the payee and the amount and keeps Confirm off for 1500ms after they paint. Preview and Reject stay available. Simple mode stays instant. The receipt review duration starts at that paint, so Confirm cannot record a longer look than the fields were on screen. A passkey cannot start before Confirm. |
+| The person does not know they are the actor for the agent's action | Consumer-bank terms for agents, reviewed 26–28 October 2026 | Binding Approval can require a liability notice. The person checks it before Sign. Reject stays available. The receipt stores the acknowledgement id `liability-notice` and the sentence that was shown. Policy Banner `disclosure` states the same fact in a neutral preset. The default sentence is that the person is the actor of record for what the agent does. |
+| A payment can be held, voided, or refunded after it was approved | Base and Shopify commerce payments, reviewed 30 October 2026 | Each later state is a new receipt with `previousReceiptHash` and `payment.state` of `held`, `voided`, or `refunded`. The signed receipt is not rewritten. Transaction Receipt lists the chain the host passes. |
+| A person needs to stop an agent and know whether it stopped | Kill switches that record a human decision, reviewed 6 November 2026 | Escalation Router asks the host to stop. Stopped is shown only after confirmation. Otherwise the label is Unknown. Stopping does not use a passkey. Resume does, and it is high-stakes. The stop receipt sets `kind` to `stop`. Optional lists say what is still pending, already final, or may have run. Those lists are declared. |
+| A stopped payment may already be final, or its outcome may be unknown | Settled transfers that a stop cannot undo, and actions whose outcome is unknown, reviewed 13 November 2026 | The stop receipt can list `pending`, `completedFinal`, and `mayHaveRun`. "May have run" is not shown as cancelled. A payment whose outcome is unknown is a later receipt with `payment.state` of `unknown`, not a rewrite of the signed receipt. |
+| The terms the person saw can change later | Coinbase and Meta responsibility sentences, reviewed 6 November 2026 | The receipt stores `termsShown`: a sha256 of the text, a source URL, a version, and `shownAt`. The integrator keeps the full text. The liability sentence already stored in the presented payload stays in full. |
+| An approval display goes stale | PayBox approvals expire after about 10 minutes, reviewed 30 October 2026 | The receipt stores `issuedAt` and `expiresAt`. The default is 10 minutes. The host can pass another deadline. The gate shows the countdown and, when it has passed, Expired. The backend enforces the deadline. This clock is not the signing-window timeout. |
+| An approval is for one exact payload, once | A confirmation that runs the frozen action, and is void if the arguments change, reviewed 13 November 2026 | `executionMatches` compares the action to the presented payload hash. A difference voids the approval. `approvalUsable` refuses a passed `expiresAt`, and a second use when the host says the approval was consumed. That consumed flag is declared. The gate shows "Voided" or "Already used" from `bindingStatus`. The signed receipt is not rewritten. |
+| An approval code can land where the agent can read it | A research review, dated 6 November 2026, of a daily-cap change gated by an emailed one-time code | The host declares the channel and whether the agent can read it. The receipt stores that declaration. depute does not check it. A high-stakes approval cannot complete when the declaration is `yes` or `unknown`. Email, text, chat, and in-agent screens show a warning. See [Approval channels](/docs/approval-channels). |
+| The agent asks to raise its own limit | The same review, and product flows that let an agent ask for a higher approved amount | An agent-initiated limit, payee, scope, or expiry change always opens a high-stakes gate, whatever the amount. The gate shows "Requested by the agent" with the old and new values. The receipt stores the initiator and both values. There is no cooling period in this control. |
+| A limit the person can see may not be a limit anyone enforces | Product docs that say a budget typed into chat is not a server limit, reviewed 6 November 2026 | Budget Meter lists each limit with `enforcement` and an optional name. The chip says declared. Protected styling is used only when enforcement is `server`. The receipt snapshots the list. depute does not check that anyone enforces it. |
+| A limit on screen can leave out what it does not count | A cap that names some ways of moving funds and leaves others out, reviewed 20 November 2026 | `coverage` on a declared limit lists `counts` and `doesNotCount`. Missing coverage says "Coverage not declared". The words are declared by the integrator. depute does not check them. A grant row can show the same line. That row is not a receipt. See [What your limits don't count](/docs/limit-coverage). |
+| An agent signed in as the person is hard to tell from the person | Reports of agents running under a person's own credentials, reviewed 6 November 2026 | The receipt stores `actor` and `credentialMode`. A shared login, or an unknown mode, shows "Acting as you (shared login)". There is no agent registry. |
+| Automation can stop without anyone noticing | A deposit sweep that stopped and left funds in a retired wallet, reviewed 30 October 2026 | Tool Trace takes `expectedIntervalMs`, `lastRunAt`, and `nowMs`. When the last run is older than the interval, it shows "No sweep since" that time and calls `onStale`. |
+| A standing grant can outlive the action that created it | Wallet and bank scopes that stay live after one approval, reviewed 30 October 2026 | Capability Matrix lists each grant's agent, scope, limit, expiry, and last use. A missing expiry says "No expiry". Revoke asks the host and records `kind: "revoke"`. "Revoked" is shown only after the host confirms. Notice to the counterparty is a later receipt. Delegation Gate is still the approve or deny step for a new or changed grant. |
+| An agent buys when a requirement was never confirmed | A shopping benchmark, dated 5 November 2026, in which failed runs still ended in a purchase | Approval Gate lists items the agent assumed or does not know. Approve stays off until the person checks "I checked these". The receipt stores each item and its status beside the why. |
+| The standing choice of how much an agent may do is itself a record | A first-use choice among confirming all, some, or none, reviewed 13 November 2026 | A `kind: "mandate"` receipt stores the mode, the time, and `chosenBy: "user"`. Nothing is preselected. `confirm-none` is offered only when the host opts in. A later change is a new receipt. A declared paid placement or conflict of interest still opens a high-stakes gate. This is not a compliance claim. See [Autonomy choice](/docs/autonomy-choice). |
+| An action can run under that standing choice without a new gate | A later payment that still has to name which mandate covered it, reviewed 13 November 2026 | `authorizedBy` stores the mandate receipt hash, the criteria the host says matched, and when the host checked. Decision Record says it ran under the standing approval. It does not say "approved by you". depute does not open the mandate or check the criteria. Both are declared. |
+| A reader may want the oversight settings in one place | Examiner notes that sort supervision by consequence, agency, and human oversight, reviewed 6 November 2026 | `describeOversight` returns depute labels from high-stakes, channel reachability, gate mode, and limit enforcement. The receipt stores that profile. It does not store a framework's sentences, and it is not a compliance claim. See [Oversight profile](/docs/oversight-profile). |
+| A counterparty may forbid agents even when a person approves | A merchant that cancels bookings made by an agent, reviewed 13 November 2026 | `counterpartyPolicy.stance` of `prohibits-agents` shows a banner before approval. The stance, source, and check time are declared and stored on the receipt. Other stances do not use that sentence. |
+| An action can run without anyone being asked at the time | An automated review that sends without asking, reviewed 8 December 2026, and a routine that runs while the person is away, reviewed 10 December 2026 | Optional `decision.decidedBy` on the action receipt, declared by the host. A missing field is not recorded. No new receipt kind. Decision Record shows "Ran without a prompt" when `by` is not `human`, and does not say the person was shown the payload. A standing grant keeps the `authorizedBy` link. See [Actions that ran without a prompt](/docs/unprompted-action). |
+
+High-stakes, for the passkey, means a new payee, a purpose change, an untrusted source, an irreversible flag, or an amount above a cutoff the host sets. There is no universal dollar amount.
+
+## What the receipt holds
+
+`ApprovalReceipt` version `1` is canonical JSON: sorted keys, UTF-8, no extra whitespace. Amounts are decimal strings, so a float never becomes the record. The hash is `sha256:` plus the digest of that JSON. Signatures are stored on the receipt and left outside the hash, so adding a signature does not rewrite what was shown.
+
+`verify()` checks the hash. A signature with no verifier is reported as unchecked. A previous receipt hash, when the host has one, is checked for shape only. Receipts stand alone. The host may chain them. The library does not require a chain.
+
+The app key is Ed25519 and can sign every receipt the host asks it to sign. A passkey is requested only for a high-stakes approval or rejection. The challenge is the receipt digest. The relying-party id stays with the host. This package does not generate a keystore and does not store keys.
+
+## What a grant covers
+
+`requiresApproval` compares the payment to grants the host still holds.
+
+- A new payee always requires a gate, including under a spend cap. Payee identity is the rail and the identifier.
+- The same purpose, after trim and collapsed whitespace, inside the granted limit and duration, does not require another gate.
+- A different purpose, an expired grant, or an amount past the grant does.
+- An untrusted source requires a gate even when a grant would have covered the payee.
+- Grants are session-scoped. Durable grants count only when the host opts in.
+
+The why field uses the same triggers. `new-payee`, `purpose-change`, `untrusted-source`, `outside-grant`, and `grant-expired` ask for 100 characters. `minJustificationLength` replaces that number. `0` leaves the why optional. Extra whitespace does not count. The text is stored on the receipt.
+
+## A run of small payments
+
+The row in the table is the rule. `smallPaymentBurst` is the check [Budget Meter](/docs/components/budget-meter) uses for it. The host passes auto-approved payments and `nowMs`, and leaves gated payments out. `smallTxThreshold`, `windowMs`, and `maxSmallTxCount` replace the defaults in that row.
+
+## Time on screen
+
+The row in the table is the rule. [Approval Gate](/docs/components/approval-gate) applies it in staged mode when the payload has a payee and an amount. `minReviewMs` replaces the default in that row. `0` means the fields only need to have painted. `now` drives the clock when the host sets it.
+
+## Where the instruction came from
+
+The row in the table is the rule. [Approval Gate](/docs/components/approval-gate) reads `provenance`, or the same field on the presented payload when that payload has one. [Tool Trace](/docs/components/tool-trace) reads it on each call. [Shared Context Ledger](/docs/components/shared-context-ledger) reads `provenance.trust` on the entry it already shows.
+
+## Who is the actor
+
+The row in the table is the rule. [Binding Approval](/docs/components/binding-approval) reads `liabilityNotice`. [Policy Banner](/docs/components/policy-banner) uses `mode="disclosure"`. A host `description` replaces the banner's default sentence.
+
+## What this page will not claim
+
+The receipt is evidence of what the interface showed and what the person did in it. It is not, by itself, a court finding, a bank authorization, or a guarantee that the action which ran matched the action which was shown. Matching execution to the receipt is the host's job. The hash makes a later swap visible.

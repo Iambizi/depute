@@ -9,6 +9,8 @@ import { ApprovalGateDemo } from '@/components/demos/ApprovalGateDemo';
 import { ComponentPreview } from '@/components/component-preview';
 import { StorybookEmbed } from '@/components/storybook-embed';
 
+Answers: [Rogue Tool Use](/docs/lexicon#rogue-tool-use), [Scoped grant](/docs/lexicon#scoped-grant), [Staged approval](/docs/lexicon#staged-approval), [L3 Supervised](/docs/lexicon#l3-supervised).
+
 ## Install
 
 <Tabs groupId="package-manager" items={["npm", "pnpm", "yarn", "bun"]} persist>
@@ -119,6 +121,46 @@ To solve this, configure the `approvalHandoff` prop to automatically hand the ap
 
 When `status` shifts to `handoff_pending`, the component drops the blocking modal trap and gracefully collapses into a non-blocking ambient status card that counts down to the deadline.
 
+## Required why
+
+A payment trigger (`new-payee`, `purpose-change`, `untrusted-source`, `outside-grant`, or `grant-expired`) asks for 100 characters before Approve enables. Reject stays available. Set `minJustificationLength` to use another length, or `0` to leave the why optional. Gates with no payment trigger stay one click.
+
+```tsx
+<ApprovalGate
+  title="Pay a new vendor"
+  triggers={['new-payee']}
+  onApprove={() => agent.continue()}
+  onReceipt={(receipt) => save(receipt)}
+/>
+```
+
+## Time on screen
+
+A staged payment shows the payee and the amount, and Confirm stays off until they have been on screen. Preview and Reject stay available. Simple mode stays instant. The duration stored on the receipt starts when those fields paint. The rule is in [Approval record](/docs/approval-record).
+
+```tsx
+<ApprovalGate
+  title="Pay a new vendor"
+  mode="staged"
+  presentedPayload={{
+    title: 'Pay a new vendor',
+    payee: { rail: 'ach', identifier: '021000021:9981', displayName: 'Northwind Supplies' },
+    amount: { value: '240.00', currency: 'USD' },
+  }}
+/>
+```
+
+## Where the instruction came from
+
+Pass `provenance` with a source and a trust value. An untrusted source shows a warning and keeps the gate in staged mode, including when the host asked for one click. The presented payload's provenance wins when both are set. The receipt stores the value that was shown. The rule is in [Approval record](/docs/approval-record).
+
+```tsx
+<ApprovalGate
+  title="Pay a forwarded invoice"
+  provenance={{ source: 'forwarded email', url: 'https://example.com/invoice', trust: 'untrusted' }}
+/>
+```
+
 ## Props
 
 | Prop | Type | Default | Description |
@@ -126,9 +168,27 @@ When `status` shifts to `handoff_pending`, the component drops the blocking moda
 | `title` | `string` | — | Short label for the action being approved |
 | `description` | `string` | — | Human-readable explanation of what the agent will do |
 | `agentReasoning` | `string` | — | Why the agent thinks this action is necessary |
+| `agentRecommendation` | `'approved' \| 'rejected'` | — | The choice the agent recommends. Stored on the receipt with whether the person followed it. |
+| `blind` | `boolean` | `false` | Hide that recommendation until the person chooses. |
 | `mode` | `'simple' \| 'staged'` | `'simple'` | Staged adds Preview → Confirm → Execute steps |
+| `provenance` | `PresentedProvenance` | — | Source, optional url, and trust. Untrusted forces staged mode. |
+| `issuedAt` | `number` | `presentedAt` | Unix milliseconds the approval was issued. |
+| `expiresAt` | `number` | 10 minutes later | Unix milliseconds the display expires. The backend enforces it. Not `timeoutSeconds`. |
+| `bindingStatus` | `'usable' \| 'voided' \| 'used'` | — | Host check against the action about to run. Voided or used keeps Approve off. Reject stays available. Consumption is declared. |
+| `autonomyChoice` | `boolean` | `false` | Asks for a standing choice. Nothing is preselected. See [Autonomy choice](/docs/autonomy-choice). |
+| `allowConfirmNone` | `boolean` | `false` | Offers confirm none. Off unless the host sets it. |
+| `oversight` | `OversightProfile` | — | Labels from `describeOversight`. Stored on the receipt. Not a compliance claim. |
+| `counterpartyPolicy` | `CounterpartyPolicy` | — | Integrator-declared stance. `prohibits-agents` shows the prohibition sentence. The field is stored on the receipt. |
+| `approvalChannel` | `ApprovalChannel` | — | Integrator-declared channel. A high-stakes approve stays off when reachability is `yes` or `unknown`. |
+| `changeRequest` | `ChangeRequest` | — | Limit or permission change. An agent initiator shows the old and new values and is high-stakes. |
+| `actor` | `ReceiptActor` | — | Agent, credential mode, and who they act for. A shared login shows a warning. |
+| `requirements` | `ApprovalRequirement[]` | — | Assumed or unknown items need "I checked these" before Approve. |
+| `termsShown` | `TermsShown` | — | Hash, source URL, version, and shownAt. The integrator keeps the full text. |
+| `minReviewMs` | `number` | `1500` | Staged payment mode waits this long after the payee and the amount paint. `0` means paint is enough. Simple mode ignores it. |
 | `status` | `'pending' \| 'approved' \| 'rejected' \| 'handoff_pending' \| 'handoff_denied' \| 'handoff_expired'` | `'pending'` | Controls gate state |
 | `scope` | `ApprovalScope` | — | Optional scoped grant (target, resourceLimit, durationSeconds) |
+| `triggers` | `string[]` | — | Policy reasons that opened the gate. A payment trigger requires a why. |
+| `minJustificationLength` | `number` | — | Overrides the 100-character why. `0` turns the field off. |
 | `onApprove` | `() => void` | — | Called when user approves |
 | `onReject` | `() => void` | — | Called when user rejects |
 | `approvalHandoff` | `ApprovalHandoff` | — | Configures timeout and fallback to automatically trigger async handoff. |
@@ -167,6 +227,8 @@ Plan Card → [Approval Gate] → Run Controls → Tool Trace
 It pauses execution until a person approves, rejects, or the handoff deadline passes.
 
 ## Design rationale
+
+The durable reason for the payment rules on this gate is in [Approval record](/docs/approval-record). A prior grant covers one payee and one purpose. A new payee, a changed purpose, or an untrusted source is a new authorization. The why field exists so a payment the policy already flagged cannot be cleared with a bare click. The length is 100 characters because the field has to hold a reason, and it stays off for every gate that is not a payment trigger. An optional recommendation stays visible unless the host sets `blind`, which hides it until the person chooses. A staged payment keeps Confirm off until the payee and the amount have been on screen. An untrusted source is shown on the gate and keeps the decision in staged mode. An `approvalChannel` is the integrator's declaration of how the person is asked. The gate does not check that declaration. The pattern is in [Approval channels](/docs/approval-channels). A `changeRequest` from the agent shows "Requested by the agent" with the previous value and the new one, and the decision is high-stakes whatever the amount. `bindingStatus` of `voided` or `used` keeps Approve off and says the arguments changed or the approval was already used. The host supplies that status. Consumption is declared. `autonomyChoice` records a mandate receipt. Nothing is preselected, and confirm none stays hidden until `allowConfirmNone`. A `sponsored-or-conflict` trigger says the action needs confirmation. That trigger is declared.
 
 **Why `scope`?** Binary approve/reject is the wrong mental model for agents. Stripe never approves an action with a simple yes/no — they issue capability grants scoped to a specific target, resource limit, and time window.
 

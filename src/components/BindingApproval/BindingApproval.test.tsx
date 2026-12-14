@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
-import { BindingApproval } from './BindingApproval';
+import { sha256 } from '../../utils/receipt';
+import { BindingApproval, LIABILITY_NOTICE_ID } from './BindingApproval';
 
 const defaultProps = {
   title: 'Wire Transfer Authorization',
@@ -35,6 +36,17 @@ describe('BindingApproval', () => {
     it('shows signer identity', () => {
       render(<BindingApproval {...defaultProps} signerIdentity="alice@company.com" />);
       expect(screen.getByText('alice@company.com')).toBeInTheDocument();
+    });
+
+    it('hides a blind recommendation until the decision is closed', () => {
+      const { rerender } = render(
+        <BindingApproval {...defaultProps} agentRecommendation="approved" blind />,
+      );
+      expect(screen.queryByText('Agent recommends')).not.toBeInTheDocument();
+      rerender(
+        <BindingApproval {...defaultProps} agentRecommendation="approved" blind status="signed" />,
+      );
+      expect(screen.getByText('Approve')).toBeInTheDocument();
     });
 
     it('applies custom className', () => {
@@ -100,9 +112,70 @@ describe('BindingApproval', () => {
 
       expect(screen.getByRole('button', { name: /sign and approve/i })).not.toBeDisabled();
     });
+
+    it('requires the liability notice before sign and records the acknowledgement', async () => {
+      const user = userEvent.setup();
+      const onSign = vi.fn();
+      const onReject = vi.fn();
+      const onReceipt = vi.fn();
+      const notice = 'You are the actor of record for what this agent does.';
+      render(
+        <BindingApproval
+          {...defaultProps}
+          terms={sampleTerms}
+          liabilityNotice={notice}
+          onSign={onSign}
+          onReject={onReject}
+          onReceipt={onReceipt}
+        />,
+      );
+      expect(screen.getByText(notice)).toBeInTheDocument();
+      expect(screen.getAllByRole('checkbox')).toHaveLength(4);
+      expect(screen.getByRole('button', { name: /sign and approve/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /reject/i })).toBeEnabled();
+
+      const boxes = screen.getAllByRole('checkbox');
+      for (const box of boxes.slice(0, 3)) await user.click(box);
+      expect(screen.getByRole('button', { name: /sign and approve/i })).toBeDisabled();
+      await user.click(boxes[3]);
+      await user.click(screen.getByRole('button', { name: /sign and approve/i }));
+      expect(onSign).toHaveBeenCalledTimes(1);
+      expect(onReject).not.toHaveBeenCalled();
+      const receipt = onReceipt.mock.calls[0][0];
+      expect(receipt.decision.acknowledgedTermIds).toContain(LIABILITY_NOTICE_ID);
+      expect(receipt.presented.payload.lineItems).toEqual([
+        { label: 'Liability notice', value: notice },
+      ]);
+    });
+
+    it('does not add a second checkbox when the host already used the notice id', () => {
+      render(
+        <BindingApproval
+          {...defaultProps}
+          terms={[{ id: LIABILITY_NOTICE_ID, text: 'Host copy', acknowledged: false }]}
+          liabilityNotice="Shown copy"
+        />,
+      );
+      expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+      expect(screen.getByText('Shown copy')).toBeInTheDocument();
+      expect(screen.queryByText('Host copy')).not.toBeInTheDocument();
+    });
   });
 
   describe('interactions', () => {
+    it('requires a why before sign when a payment trigger fired', async () => {
+      const user = userEvent.setup();
+      const onSign = vi.fn();
+      render(<BindingApproval {...defaultProps} triggers={['purpose-change']} onSign={onSign} />);
+      const sign = screen.getByRole('button', { name: /sign and approve/i });
+      expect(sign).toBeDisabled();
+      await user.click(screen.getByRole('textbox', { name: 'Why are you approving this?' }));
+      await user.paste('x'.repeat(100));
+      expect(sign).toBeEnabled();
+      await user.click(sign);
+      expect(onSign).toHaveBeenCalledTimes(1);
+    });
+
     it('calls onSign when sign button is clicked', async () => {
       const user = userEvent.setup();
       const onSign = vi.fn();
@@ -167,6 +240,91 @@ describe('BindingApproval', () => {
         signature: 'sig-from-backend',
         hash: 'hash-from-backend',
       });
+    });
+  });
+
+  describe('terms hash', () => {
+    it('stores the hash and keeps the liability sentence in full', async () => {
+      const user = userEvent.setup();
+      const onReceipt = vi.fn();
+      const sentence = 'You are the actor of record for what this agent does.';
+      const termsShown = {
+        textHash: sha256('full terms live with the integrator'),
+        sourceUrl: 'https://example.com/terms',
+        version: '2026-11-04',
+        shownAt: '2026-11-09T12:00:00.000Z',
+      };
+      render(
+        <BindingApproval
+          {...defaultProps}
+          liabilityNotice={sentence}
+          termsShown={termsShown}
+          onReceipt={onReceipt}
+        />,
+      );
+      expect(screen.getByText('Terms version 2026-11-04')).toBeInTheDocument();
+      expect(screen.queryByText('full terms live with the integrator')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('checkbox', { name: new RegExp(sentence) }));
+      await user.click(screen.getByRole('button', { name: /sign and approve/i }));
+      const receipt = onReceipt.mock.calls[0][0];
+      expect(receipt.termsShown).toEqual(termsShown);
+      expect(receipt.presented.payload.lineItems).toEqual([{ label: 'Liability notice', value: sentence }]);
+      expect(JSON.stringify(receipt)).not.toContain('full terms live with the integrator');
+    });
+  });
+
+  describe('approval channel', () => {
+    it('blocks a high-stakes sign on an emailed code and records a passkey channel', async () => {
+      const user = userEvent.setup();
+      const onSign = vi.fn();
+      const onReceipt = vi.fn();
+      const email = { kind: 'otp-email' as const, agentReachable: 'yes' as const, declaredBy: 'integrator' as const };
+      const { rerender } = render(
+        <BindingApproval
+          {...defaultProps}
+          highStakes
+          approvalChannel={email}
+          onSign={onSign}
+          onReceipt={onReceipt}
+        />,
+      );
+      expect(screen.getByText('This approval code could be read by the agent.')).toBeInTheDocument();
+      expect(screen.getByText('Declared by integrator.')).toBeInTheDocument();
+      expect(screen.queryByText(/verified/i)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /sign and approve/i })).toBeDisabled();
+      expect(onReceipt).not.toHaveBeenCalled();
+
+      rerender(
+        <BindingApproval
+          {...defaultProps}
+          highStakes
+          approvalChannel={{ kind: 'webauthn-platform', agentReachable: 'no', declaredBy: 'integrator' }}
+          onSign={onSign}
+          onReceipt={onReceipt}
+        />,
+      );
+      await user.click(screen.getByRole('button', { name: /sign and approve/i }));
+      expect(onSign).toHaveBeenCalledTimes(1);
+      expect(onReceipt.mock.calls[0][0].approvalChannel).toEqual({
+        kind: 'webauthn-platform',
+        agentReachable: 'no',
+        declaredBy: 'integrator',
+      });
+    });
+  });
+
+  describe('payload binding', () => {
+    it('keeps Sign off when the host says the arguments changed', () => {
+      render(<BindingApproval {...defaultProps} bindingStatus="voided" />);
+      expect(screen.getByText('Voided. The arguments changed. Ask again.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /sign and approve/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Reject' })).toBeEnabled();
+    });
+
+    it('keeps Sign off when the host says the approval was used', () => {
+      render(<BindingApproval {...defaultProps} bindingStatus="used" />);
+      expect(screen.getByText('Already used.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /sign and approve/i })).toBeDisabled();
     });
   });
 });

@@ -228,3 +228,38 @@ export const ErrorHandling: Story = {
     expandable: true,
   },
 };
+
+export const UntrustedSource: Story = {
+  name: 'Untrusted source',
+  args: {
+    calls: [
+      {
+        id: '1',
+        name: 'read_invoice',
+        status: 'completed',
+        duration: 80,
+        timestamp: '2026-10-28T16:00:00.000Z',
+        provenance: { source: 'customer session', trust: 'trusted' },
+      },
+      {
+        id: '2',
+        name: 'send_payment',
+        status: 'completed',
+        duration: 240,
+        timestamp: '2026-10-28T16:00:02.000Z',
+        provenance: { source: 'forwarded email', url: 'https://example.com/invoice', trust: 'untrusted' },
+      },
+    ],
+    expandable: false,
+  },
+};
+
+export const StaleSweep: Story = {
+  name: 'No sweep since',
+  args: {
+    calls: [],
+    expectedIntervalMs: 60 * 60 * 1000,
+    lastRunAt: Date.parse('2026-10-21T00:00:00.000Z'),
+    nowMs: Date.parse('2026-10-27T00:00:00.000Z'),
+  },
+};

@@ -78,10 +78,24 @@ function importSpecifier(fromDir, toPath) {
  */
 function rewriteComponentImports(content, componentDir, sharedRoot) {
   const typesImport = importSpecifier(componentDir, path.posix.join(sharedRoot, 'types/ax-common'));
+  const coreImport = importSpecifier(componentDir, path.posix.join(sharedRoot, 'types/ax-core'));
   const a11yImport = importSpecifier(componentDir, path.posix.join(sharedRoot, 'utils/ax-a11y'));
   const iconsImport = importSpecifier(componentDir, path.posix.join(sharedRoot, 'utils/ax-icons'));
+  const triggersImport = importSpecifier(componentDir, path.posix.join(sharedRoot, 'utils/ax-triggers'));
+  const agreementImport = importSpecifier(componentDir, path.posix.join(sharedRoot, 'utils/ax-agreement'));
+  const channelImport = importSpecifier(componentDir, path.posix.join(sharedRoot, 'utils/ax-channel'));
+  const receiptImport = importSpecifier(componentDir, path.posix.join(sharedRoot, 'utils/ax-receipt'));
+  const signImport = importSpecifier(componentDir, path.posix.join(sharedRoot, 'utils/ax-receipt-sign'));
+  const downloadImport = importSpecifier(componentDir, path.posix.join(sharedRoot, 'utils/ax-receipt-download'));
   return content
     .replace(/from (['"])(?:\.\.\/)+types\/common\1/g, (_, quote) => `from ${quote}${typesImport}${quote}`)
+    .replace(/from (['"])(?:\.\.\/)+types\/core\1/g, (_, quote) => `from ${quote}${coreImport}${quote}`)
+    .replace(/from (['"])(?:\.\.\/)+utils\/triggers\1/g, (_, quote) => `from ${quote}${triggersImport}${quote}`)
+    .replace(/from (['"])(?:\.\.\/)+utils\/agreement\1/g, (_, quote) => `from ${quote}${agreementImport}${quote}`)
+    .replace(/from (['"])(?:\.\.\/)+utils\/channel\1/g, (_, quote) => `from ${quote}${channelImport}${quote}`)
+    .replace(/from (['"])(?:\.\.\/)+utils\/receiptDownload\1/g, (_, quote) => `from ${quote}${downloadImport}${quote}`)
+    .replace(/from (['"])(?:\.\.\/)+utils\/receiptSign\1/g, (_, quote) => `from ${quote}${signImport}${quote}`)
+    .replace(/from (['"])(?:\.\.\/)+utils\/receipt\1/g, (_, quote) => `from ${quote}${receiptImport}${quote}`)
     .replace(/from (['"])(?:\.\.\/)+utils\/a11y\1/g, (_, quote) => `from ${quote}${a11yImport}${quote}`)
     .replace(/from (['"])(?:\.\.\/)+utils\/icons\1/g, (_, quote) => `from ${quote}${iconsImport}${quote}`);
 }
@@ -166,12 +180,97 @@ async function loadFile(repoPath) {
  * @param {string} sharedRoot
  */
 export async function loadShared(sharedRoot) {
-  /** @type {{ dest: string, content: string, note: 'types' | 'a11y' | 'icons' | 'styles' }[]} */
+  /** @type {{ dest: string, content: string, note: 'types' | 'receipt' | 'a11y' | 'icons' | 'styles' }[]} */
   const files = [];
 
   const typesDest = path.posix.join(sharedRoot, 'types/ax-common.ts');
   if (!fileExists(typesDest)) {
     files.push({ dest: typesDest, content: await loadFile('src/types/common.ts'), note: 'types' });
+  }
+
+  const coreDest = path.posix.join(sharedRoot, 'types/ax-core.ts');
+  if (!fileExists(coreDest)) {
+    files.push({
+      dest: coreDest,
+      content: await loadFile('packages/core/src/presented.ts'),
+      note: 'types',
+    });
+  }
+
+  const receiptDest = path.posix.join(sharedRoot, 'utils/ax-receipt.ts');
+  if (!fileExists(receiptDest)) {
+    const presentedImport = importSpecifier(
+      path.posix.join(sharedRoot, 'utils'),
+      path.posix.join(sharedRoot, 'types/ax-core'),
+    );
+    const channelImport = importSpecifier(
+      path.posix.join(sharedRoot, 'utils'),
+      path.posix.join(sharedRoot, 'utils/ax-channel'),
+    );
+    const raw = await loadFile('packages/core/src/receipt.ts');
+    files.push({
+      dest: receiptDest,
+      content: raw
+        .replace(/from (['"])\.\/presented\1/g, (_, quote) => `from ${quote}${presentedImport}${quote}`)
+        .replace(/from (['"])\.\/channel\1/g, (_, quote) => `from ${quote}${channelImport}${quote}`)
+        .replace(/from (['"])\.\/triggers\1/g, (_, quote) => `from ${quote}${importSpecifier(
+          path.posix.join(sharedRoot, 'utils'),
+          path.posix.join(sharedRoot, 'utils/ax-triggers'),
+        )}${quote}`),
+      note: 'receipt',
+    });
+  }
+
+  const channelDest = path.posix.join(sharedRoot, 'utils/ax-channel.ts');
+  if (!fileExists(channelDest)) {
+    files.push({
+      dest: channelDest,
+      content: await loadFile('packages/core/src/channel.ts'),
+      note: 'receipt',
+    });
+  }
+
+  const triggersDest = path.posix.join(sharedRoot, 'utils/ax-triggers.ts');
+  if (!fileExists(triggersDest)) {
+    const presentedImport = importSpecifier(
+      path.posix.join(sharedRoot, 'utils'),
+      path.posix.join(sharedRoot, 'types/ax-core'),
+    );
+    const raw = await loadFile('packages/core/src/triggers.ts');
+    files.push({
+      dest: triggersDest,
+      content: raw.replace(/from (['"])\.\/presented\1/g, (_, quote) => `from ${quote}${presentedImport}${quote}`),
+      note: 'receipt',
+    });
+  }
+
+  const agreementDest = path.posix.join(sharedRoot, 'utils/ax-agreement.ts');
+  if (!fileExists(agreementDest)) {
+    files.push({
+      dest: agreementDest,
+      content: await loadFile('packages/core/src/agreement.ts'),
+      note: 'receipt',
+    });
+  }
+
+  const signDest = path.posix.join(sharedRoot, 'utils/ax-receipt-sign.ts');
+  if (!fileExists(signDest)) {
+    const raw = await loadFile('src/utils/receiptSign.ts');
+    files.push({
+      dest: signDest,
+      content: raw.replace(/from (['"])\.\/receipt\1/g, (_, quote) => `from ${quote}./ax-receipt${quote}`),
+      note: 'receipt',
+    });
+  }
+
+  const downloadDest = path.posix.join(sharedRoot, 'utils/ax-receipt-download.ts');
+  if (!fileExists(downloadDest)) {
+    const raw = await loadFile('src/utils/receiptDownload.ts');
+    files.push({
+      dest: downloadDest,
+      content: raw.replace(/from (['"])\.\/receipt\1/g, (_, quote) => `from ${quote}./ax-receipt${quote}`),
+      note: 'receipt',
+    });
   }
 
   const a11yDest = path.posix.join(sharedRoot, 'utils/ax-a11y.tsx');
@@ -198,20 +297,23 @@ export async function loadShared(sharedRoot) {
 }
 
 /**
- * @param {{ files: { dest: string, content: string, note: 'types' | 'a11y' | 'icons' | 'styles' }[], stylesDest: string | null }} plan
+ * @param {{ files: { dest: string, content: string, note: 'types' | 'receipt' | 'a11y' | 'icons' | 'styles' }[], stylesDest: string | null }} plan
  * @param {ReturnType<typeof createInstallTransaction> | null} [transaction]
  */
 export function writeShared(plan, transaction = null) {
   let wroteTypes = false;
+  let wroteReceipt = false;
   let wroteA11y = false;
   let wroteStyles = false;
   for (const file of plan.files) {
     writeFileToDisk(file.dest, file.content, { transaction });
     if (file.note === 'types') wroteTypes = true;
+    if (file.note === 'receipt') wroteReceipt = true;
     if (file.note === 'a11y') wroteA11y = true;
     if (file.note === 'styles') wroteStyles = true;
   }
   if (wroteTypes) console.log(`  ${c.dim('(shared types — added once)')}`);
+  if (wroteReceipt) console.log(`  ${c.dim('(approval receipt — added once)')}`);
   if (wroteA11y) console.log(`  ${c.dim('(a11y utilities — added once)')}`);
   if (wroteStyles) console.log(`  ${c.dim('(design tokens — added once)')}`);
   return plan.stylesDest;
