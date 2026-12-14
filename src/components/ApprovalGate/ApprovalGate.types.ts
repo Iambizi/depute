@@ -112,6 +112,14 @@ export interface ApprovalGateProps {
   presentedPayload?: PresentedPayload;
 
   /**
+   * Opt-in checklist for a money approval. Payee and amount come from the
+   * presented payload. Asset, chain, source account, recurring terms, and
+   * what an out-of-band code approves come from `lineItems` with those labels.
+   * A missing row says "Not shown". Off unless the host sets this.
+   */
+  moneyChecklist?: boolean;
+
+  /**
    * Where the instruction came from. Untrusted trust shows a warning and
    * keeps the gate in staged mode. The presented payload's provenance wins
    * when both are set. Stored on the receipt.
