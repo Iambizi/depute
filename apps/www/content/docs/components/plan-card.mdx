@@ -63,7 +63,7 @@ This lowers fear and increases informed consent. Users can see where they're goi
 ```tsx
 import { generateMockPlan } from '@/utils/mockData';
 
-const plan = generateMockPlan(4); // 4-step plan
+const plan = generateMockPlan({ stepCount: 4 }); // 4-step plan
 
 <PlanCard
   steps={plan.steps}

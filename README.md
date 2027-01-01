@@ -144,7 +144,7 @@ npx ax-depute add mock-data
 ```tsx
 import { generateMockPlan, generateMockToolCalls } from '../utils/mockData';
 
-const plan = generateMockPlan(4);
+const plan = generateMockPlan({ stepCount: 4 });
 const trace = generateMockToolCalls(3);
 ```
 

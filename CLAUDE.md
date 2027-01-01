@@ -82,7 +82,7 @@ AX is the design discipline for interfaces where AI agents act on behalf of user
 - React 18+ with TypeScript (strict, no `any` types)
 - CSS Modules (NOT Tailwind) — components use `--ax-*` custom properties
 - Storybook for component documentation and live examples
-- Vitest + React Testing Library (373 tests, 27 test files)
+- Vitest + React Testing Library (443 tests, 28 test files)
 - Vite for library build (ES + CJS output)
 - Next.js + Fumadocs for docs site (`apps/www`)
 
@@ -161,7 +161,7 @@ It includes:
 ```bash
 npm install          # Install dependencies
 npm run storybook    # Run Storybook at localhost:6006
-npm test             # Run 373 tests
+npm test             # Run 443 tests
 npm run build        # Production build (Vite)
 npm run type-check   # tsc --noEmit (uses tsconfig.build.json)
 ```
@@ -169,7 +169,7 @@ npm run type-check   # tsc --noEmit (uses tsconfig.build.json)
 ### Docs site (apps/www)
 ```bash
 cd apps/www && npm run dev    # Local dev server
-cd apps/www && npm run build  # Production build (23 static pages)
+cd apps/www && npm run build  # Production build (54 static pages)
 ```
 
 ## Key Files Reference

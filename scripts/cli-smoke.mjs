@@ -11,7 +11,8 @@ import { fileURLToPath } from 'url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cli = path.join(root, 'packages/cli/bin/depute.js');
 const registry = JSON.parse(fs.readFileSync(path.join(root, 'registry/registry.json'), 'utf8'));
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'depute-smoke-'));
+const outsideRepo = process.argv.includes('--outside-repo');
+const work = fs.mkdtempSync(path.join(os.tmpdir(), outsideRepo ? 'depute-smoke-tag-' : 'depute-smoke-'));
 const app = path.join(work, 'app');
 
 function run(command, args, options = {}) {
@@ -38,14 +39,27 @@ run('npm', ['exec', '--yes', 'create-vite@latest', 'app', '--', '--template', 'r
 });
 run('npm', ['install']);
 
-const env = { ...process.env, DEPUTE_LOCAL_ROOT: root };
+// The in-repo smoke reads this checkout. The tag smoke copies the CLI outside
+// the repo and unsets DEPUTE_LOCAL_ROOT, so a missing v* tag cannot fall back
+// to local sources.
+let cliPath = cli;
+const env = { ...process.env };
+if (outsideRepo) {
+  const copiedCli = path.join(work, 'cli');
+  fs.cpSync(path.join(root, 'packages/cli'), copiedCli, { recursive: true });
+  cliPath = path.join(copiedCli, 'bin/depute.js');
+  delete env.DEPUTE_LOCAL_ROOT;
+  console.log(`Running the CLI from ${copiedCli}, outside the checkout`);
+} else {
+  env.DEPUTE_LOCAL_ROOT = root;
+}
 for (const item of registry.items) {
   console.log(`\nAdding ${item.name}`);
-  run(process.execPath, [cli, 'add', item.name], { env });
+  run(process.execPath, [cliPath, 'add', item.name], { env });
 }
 
 console.log('\nAdding mock-data');
-run(process.execPath, [cli, 'add', 'mock-data'], { env });
+run(process.execPath, [cliPath, 'add', 'mock-data'], { env });
 
 const indexCss = fs.readFileSync(path.join(app, 'src/index.css'), 'utf8');
 if (!indexCss.includes('depute.css')) {

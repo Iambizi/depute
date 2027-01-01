@@ -104,7 +104,7 @@ Components accept typed props — map your agent's event stream to the prop inte
 ```tsx
 import { generateMockPlan, generateMockToolCalls } from '@/utils/mockData';
 
-const plan = generateMockPlan(4);       // 4-step agent plan
+const plan = generateMockPlan({ stepCount: 4 }); // 4-step agent plan
 const trace = generateMockToolCalls(3); // 3 tool call entries
 ```
 

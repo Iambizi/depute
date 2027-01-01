@@ -29,7 +29,6 @@ import {
   simulatePlanExecution,
   simulateToolStream,
   generateMockApproval,
-  MOCK_TOOL_NAMES
 } from '../../src/utils/mockData';
 
 import type { PlanStep, ToolCall, ApprovalRequest } from '../../src/types/common';
@@ -46,46 +45,45 @@ export default function PrototypeApp() {
   // Trigger the simulation on mount
   useEffect(() => {
     // 1. Generate the initial static plan
-    const initialPlan = generateMockPlan(3);
+    const initialPlan = generateMockPlan({ stepCount: 3 });
     setPlanSteps(initialPlan.steps);
     setActiveStepId(initialPlan.steps[0].id);
     setStatus('running');
 
     // 2. Start the Plan Simulation (auto advances steps 1 -> 2 -> 3)
-    const stopPlan = simulatePlanExecution(
-      initialPlan.steps,
-      (updatedSteps, newActiveId) => {
+    const { cancel: cancelPlan } = simulatePlanExecution({
+      steps: initialPlan.steps,
+      onUpdate: (updatedSteps) => {
         setPlanSteps(updatedSteps);
-        setActiveStepId(newActiveId);
-        
+        const activeId = updatedSteps.find((step) => step.status === 'active')?.id;
+        setActiveStepId(activeId);
+
         // Once the final step is reached, pause the run and trigger an approval gate
-        if (newActiveId === undefined) {
+        if (activeId === undefined) {
           setStatus('paused');
           setApproval(
-            generateMockApproval('staged', 'resource', {
-              action: 'Execute Transaction',
-              amount: '$45.00',
-              destination: 'Stripe API'
+            generateMockApproval({
+              mode: 'staged',
+              scope: { target: 'Stripe API' },
             })
           );
         }
       },
-      2500 // 2.5s per step
-    );
+      intervalMs: 2500, // 2.5s per step
+    });
 
     // 3. Start the Tool Stream Simulation (simulates typing out terminal logs)
-    const stopTools = simulateToolStream(
-      MOCK_TOOL_NAMES,
-      (newToolEntries) => {
-        setTools(newToolEntries);
+    const { cancel: cancelTools } = simulateToolStream({
+      onCall: (call) => {
+        setTools((prev) => [...prev, call]);
       },
-      800 // new tool every ~0.8s
-    );
+      intervalMs: 800, // new tool every ~0.8s
+    });
 
     // Cleanup simulations on unmount
     return () => {
-      stopPlan();
-      stopTools();
+      cancelPlan();
+      cancelTools();
     };
   }, []);
 

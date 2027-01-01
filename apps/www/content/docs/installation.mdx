@@ -55,7 +55,7 @@ On first install, shared files are also added once, next to the component direct
 
 ## Styles
 
-Component CSS reads `--ax-*` tokens. Without the stylesheet, an installed component renders unstyled. The CLI copies `depute.css`, `tokens.css`, and `animations.css` into `src/styles/` and, when it finds a global stylesheet such as `src/index.css`, inserts:
+Component CSS reads `--ax-*` tokens. Without the stylesheet, an installed component renders unstyled. The CLI copies eight files into `src/styles/`: `base.css`, `semantic.css`, `component.css`, `legacy.css`, `primitives.css`, `tokens.css`, `animations.css`, and `depute.css`. When it finds a global stylesheet such as `src/index.css`, it inserts:
 
 ```css
 @import "./styles/depute.css";
@@ -198,7 +198,7 @@ npx ax-depute add mock-data
 ```tsx
 import { generateMockPlan, generateMockToolCalls } from '../utils/mockData';
 
-const plan = generateMockPlan(4);       // 4-step agent plan
+const plan = generateMockPlan({ stepCount: 4 }); // 4-step agent plan
 const trace = generateMockToolCalls(3); // 3 tool call entries
 ```
 
