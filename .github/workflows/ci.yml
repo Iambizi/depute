@@ -53,6 +53,18 @@ jobs:
       - run: npm ci
       - run: node scripts/cli-smoke.mjs
 
+  cli-smoke-tag:
+    name: CLI install from the pinned tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/cli-smoke.mjs --outside-repo
+
   docs:
     name: Docs site build
     runs-on: ubuntu-latest

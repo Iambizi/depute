@@ -46,9 +46,14 @@ src/
     ax-channel.ts    ← integrator-declared approval channel (added once)
     ax-a11y.tsx      ← accessibility utilities (added once)
   styles/
-    depute.css       ← tokens + motion (import once)
+    base.css
+    semantic.css
+    component.css
+    legacy.css
+    primitives.css
     tokens.css
     animations.css
+    depute.css       ← tokens + motion (import once)
 ```
 
 Import the tokens once. When `src/index.css` exists, the CLI adds this line:
@@ -100,6 +105,20 @@ npx ax-depute add mock-data
 | `swarm-inbox` | Attention-triage inbox for human review items |
 | `branch-controls` | Scoped steering panel for an agent branch |
 | `shared-context-ledger` | Read-only scoped memory viewer |
+
+### v2 — Strict Compliance & Forensics (9 primitives)
+
+| Component | Description |
+|---|---|
+| `policy-banner` | Sandbox, production, or staging policy indicator |
+| `budget-meter` | Session budget versus burn rate |
+| `state-diff` | Before and after view of state mutations |
+| `capability-matrix` | Permission inspector for allowed and denied capabilities |
+| `rollback-timeline` | Undo tree for agent tool sequences |
+| `transaction-receipt` | Provenance receipt with a caller-supplied hash |
+| `binding-approval` | High-stakes intent gate that displays a caller-supplied signature |
+| `decision-record` | Visual receipt of a human approval decision |
+| `session-overview` | Rollup of a high-velocity agent session |
 
 ## How it works
 

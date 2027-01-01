@@ -4,6 +4,17 @@
 
 Patch. No new components. Tag `v0.5.1` from `main`, then publish `ax-depute@0.5.1` from `packages/cli`. Until that tag exists, `npx ax-depute@latest` still installs 0.5.0.
 
+Publish this version only after the release-hygiene commit is on `main`. Do not tag an earlier commit: the CLI on `main` installs from the `v0.5.1` tag, and that tag has to contain the files the published CLI checksums.
+
+1. Check out the `main` commit that contains the hygiene fixes. Confirm `packages/cli/package.json` says `0.5.1`.
+2. Create and push the tag: `git tag v0.5.1` then `git push origin v0.5.1`.
+3. Confirm `https://raw.githubusercontent.com/Iambizi/depute/v0.5.1/registry/registry.json` returns 200.
+4. From `packages/cli`, publish with `npm publish`. Confirm `npm view ax-depute version` prints `0.5.1`.
+5. From the repo root, run `npm ci` and `npm run build-storybook`. The output directory is `storybook-static/`. Its `index.html` uses relative asset paths, so it can sit at the root of the `gh-pages` branch.
+6. Replace the contents of `gh-pages` with that build and push the branch. GitHub Pages serves `https://iambizi.github.io/depute/`. Confirm the page's Last-Modified time updates and that the story index includes stories added since October 20, 2026.
+
+The outside-repo CI check, `node scripts/cli-smoke.mjs --outside-repo`, stays red until step 3 succeeds.
+
 - `init` copies the lexicon reference with the rest of the skill.
 - Approval gate actions wrap instead of overflowing.
 - Capability matrix and state diff expose their cells to assistive technology.
